@@ -13,6 +13,7 @@ type SmartLabelPackLookupRecord = {
   id: string;
   packId?: unknown;
   etsyOrderNumber?: unknown;
+  websiteOrderNumber?: unknown;
   buyerEmail?: unknown;
   ownerEmail?: unknown;
   activationCodeLastFour?: unknown;
@@ -41,11 +42,11 @@ export async function POST(request: Request) {
     if (!adminEmail) return NextResponse.json({ ok: false, error: "Admin access required." }, { status: 401 });
     const body = (await request.json().catch(() => ({}))) as Body;
     const query = cleanSmartLabelText(body.query, 120).toLowerCase();
-    if (!query) return NextResponse.json({ ok: false, error: "Enter a pack id, Etsy order number, or buyer email." }, { status: 400 });
+    if (!query) return NextResponse.json({ ok: false, error: "Enter a pack id, order number, or buyer email." }, { status: 400 });
     const snapshot = await getFirebaseAdminDb().collection("smartLabelPacks").limit(50).get();
     const matches = snapshot.docs
       .map((doc): SmartLabelPackLookupRecord => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }))
-      .filter((pack) => [pack.packId, pack.etsyOrderNumber, pack.buyerEmail, pack.ownerEmail, pack.activationCodeLastFour]
+      .filter((pack) => [pack.packId, pack.etsyOrderNumber, pack.websiteOrderNumber, pack.buyerEmail, pack.ownerEmail, pack.activationCodeLastFour]
         .some((value) => String(value || "").toLowerCase().includes(query)))
       .map((pack) => ({
         id: pack.id,
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
         buyerEmail: cleanOptionalEmail(pack.buyerEmail),
         ownerEmail: cleanOptionalEmail(pack.ownerEmail),
         etsyOrderNumber: cleanSmartLabelText(pack.etsyOrderNumber, 120),
+        websiteOrderNumber: cleanSmartLabelText(pack.websiteOrderNumber, 120),
         trackingNumber: cleanSmartLabelText(pack.trackingNumber, 120),
         sheetNumbers: cleanSmartLabelText(pack.sheetNumbers, 240),
         activationCodeLastFour: cleanSmartLabelText(pack.activationCodeLastFour, 8),

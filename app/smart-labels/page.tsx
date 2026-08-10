@@ -20,6 +20,7 @@ import {
   Tags,
 } from "lucide-react";
 import { siteConfig } from "@/lib/siteConfig";
+import SmartLabelShop from "@/components/smart-labels/SmartLabelShop";
 
 export const metadata: Metadata = {
   title: "Smart QR Labels for Storage & Lost Items | NestHelper",
@@ -81,7 +82,7 @@ const faqs = [
   },
   {
     q: "Can I buy more after I start?",
-    a: `Yes. Each retail pack includes ${siteConfig.smartLabels.retailPackSize} labels. Redeem the new activation code in the same account and the additional label allowance is added to your existing dashboard.`,
+    a: `Yes. Each retail kit includes ${siteConfig.smartLabels.retailPackSize} labels. Buy directly from NestHelper or through Etsy, then redeem the new activation code in the same account to add the additional label allowance to your dashboard.`,
   },
   {
     q: "What if NestHelper gave me complimentary labels?",
@@ -118,20 +119,26 @@ export default function SmartLabelsPage() {
               <span className="rounded-full border border-nest-gold/18 bg-white px-4 py-2 shadow-sm">Not GPS tracking</span>
             </div>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <a
+                href="#buy-smart-labels"
+                className="focus-ring group inline-flex w-full items-center justify-center gap-2 rounded-full bg-nest-teal px-6 py-3.5 text-sm font-black text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-nest-teal2 hover:shadow-lift sm:w-auto sm:text-base"
+              >
+                <ShoppingBag size={18} /> Buy Direct — $19.99 / {siteConfig.smartLabels.retailPackSize} Labels <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
+              </a>
               <a
                 href={siteConfig.smartLabels.etsyListingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="focus-ring group inline-flex w-full items-center justify-center gap-2 rounded-full bg-nest-teal px-6 py-3.5 text-sm font-black text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-nest-teal2 hover:shadow-lift sm:w-auto sm:text-base"
+                className="focus-ring group inline-flex w-full items-center justify-center gap-2 rounded-full border border-nest-teal/15 bg-white px-6 py-3.5 text-sm font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:border-nest-gold/45 hover:shadow-soft sm:w-auto sm:text-base"
               >
-                <ShoppingBag size={18} /> Buy {siteConfig.smartLabels.retailPackSize} Labels on Etsy <ExternalLink size={15} className="transition group-hover:translate-x-0.5" />
+                Prefer Etsy? Shop there <ExternalLink size={15} />
               </a>
               <Link
                 href="/my-labels"
                 className="focus-ring group inline-flex w-full items-center justify-center gap-2 rounded-full border border-nest-teal/15 bg-white px-6 py-3.5 text-sm font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:border-nest-gold/45 hover:shadow-soft sm:w-auto sm:text-base"
               >
-                Already have labels? Open My Labels <ArrowRight size={17} className="transition group-hover:translate-x-0.5" />
+                Open My Labels <ArrowRight size={17} className="transition group-hover:translate-x-0.5" />
               </Link>
             </div>
           </div>
@@ -158,6 +165,23 @@ export default function SmartLabelsPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="buy-smart-labels" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-12 sm:px-6 lg:px-8">
+        <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch">
+          <div className="rounded-[2rem] border border-nest-gold/16 bg-[#fbf6ea] p-6 shadow-soft">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-nest-gold">Simple direct ordering</p>
+            <h2 className="mt-2 text-3xl font-black text-nest-teal">Pick your kit quantity and check out securely.</h2>
+            <p className="mt-3 text-sm font-semibold leading-7 text-nest-ink/68">Each kit has 24 labels on two sheets of 12. Choose multiple kits in one order — for example, 5 kits gives you 120 labels.</p>
+            <div className="mt-5 grid gap-3 text-sm font-bold text-nest-ink/70">
+              <div className="flex gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-nest-teal" size={18} /><span>$19.99 per 24-label kit.</span></div>
+              <div className="flex gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-nest-teal" size={18} /><span>Free standard U.S. shipping.</span></div>
+              <div className="flex gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-nest-teal" size={18} /><span>Stripe collects your shipping details and calculates applicable sales tax at checkout.</span></div>
+              <div className="flex gap-3"><CheckCircle2 className="mt-0.5 shrink-0 text-nest-teal" size={18} /><span>Your activation code is emailed when NestHelper prepares your order.</span></div>
+            </div>
+          </div>
+          <SmartLabelShop />
         </div>
       </section>
 
@@ -225,9 +249,12 @@ export default function SmartLabelsPage() {
               <p className="mt-3 font-medium leading-7 text-nest-ink/70">
                 Complimentary labels and purchased packs can live in the same Smart Labels account. Buying another retail pack does not replace your existing labels, notes, collections, or saved setup.
               </p>
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <a href={siteConfig.smartLabels.etsyListingUrl} target="_blank" rel="noreferrer" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-nest-teal px-5 py-3 font-black text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-nest-teal2 hover:shadow-lift">
-                  <PackagePlus size={18} /> Buy a {siteConfig.smartLabels.retailPackSize}-label pack <ExternalLink size={14} />
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <a href="#buy-smart-labels" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-nest-teal px-5 py-3 font-black text-white shadow-soft transition hover:-translate-y-0.5 hover:bg-nest-teal2 hover:shadow-lift">
+                  <PackagePlus size={18} /> Buy direct — $19.99 / {siteConfig.smartLabels.retailPackSize}
+                </a>
+                <a href={siteConfig.smartLabels.etsyListingUrl} target="_blank" rel="noreferrer" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-nest-teal/15 bg-white px-5 py-3 font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft">
+                  Etsy <ExternalLink size={14} />
                 </a>
                 <Link href="/my-labels" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-nest-teal/15 bg-white px-5 py-3 font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft">
                   Open My Labels <ArrowRight size={16} />
@@ -280,9 +307,12 @@ export default function SmartLabelsPage() {
             <p className="text-xs font-black uppercase tracking-[0.24em] text-nest-gold2">Ready to label your space?</p>
             <h2 className="mt-3 text-3xl font-black sm:text-4xl">Get a {siteConfig.smartLabels.retailPackSize}-label pack, then keep adding packs to the same account as your setup grows.</h2>
             <p className="mx-auto mt-4 max-w-2xl font-semibold leading-7 text-white/80">Already received complimentary labels? Activate those first, and purchase more whenever you need them.</p>
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <a href={siteConfig.smartLabels.etsyListingUrl} target="_blank" rel="noreferrer" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:bg-nest-cream">
-                <ShoppingBag size={18} /> Buy on Etsy <ExternalLink size={14} />
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <a href="#buy-smart-labels" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:bg-nest-cream">
+                <ShoppingBag size={18} /> Buy direct — $19.99 / {siteConfig.smartLabels.retailPackSize}
+              </a>
+              <a href={siteConfig.smartLabels.etsyListingUrl} target="_blank" rel="noreferrer" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 font-black text-white transition hover:-translate-y-0.5 hover:bg-white/16">
+                Etsy <ExternalLink size={14} />
               </a>
               <Link href="/my-labels" className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 font-black text-white transition hover:-translate-y-0.5 hover:bg-white/16">
                 My Labels <ArrowRight size={16} />

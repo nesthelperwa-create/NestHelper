@@ -21,7 +21,7 @@ type CheckoutPageProps = {
   searchParams?: SearchParams | Promise<SearchParams>;
 };
 
-type PaymentType = "service_payment" | "custom_initial" | "laundry_deposit" | "laundry_final_balance" | "additional_payment";
+type PaymentType = "service_payment" | "custom_initial" | "laundry_deposit" | "laundry_final_balance" | "additional_payment" | "smart_labels";
 
 type SuccessContent = {
   eyebrow: string;
@@ -40,7 +40,7 @@ function getParam(params: SearchParams, key: string) {
 
 function getPaymentType(params: SearchParams): PaymentType {
   const rawType = getParam(params, "payment_type") || getParam(params, "type") || "service_payment";
-  if (["service_payment", "custom_initial", "laundry_deposit", "laundry_final_balance", "additional_payment"].includes(rawType)) {
+  if (["service_payment", "custom_initial", "laundry_deposit", "laundry_final_balance", "additional_payment", "smart_labels"].includes(rawType)) {
     return rawType as PaymentType;
   }
   return "service_payment";
@@ -124,10 +124,28 @@ const baseSuccessContent: Record<PaymentType, SuccessContent> = {
     note: "Additional payments are only for approved changes, extra time, extra miles, add-ons, or remaining balance after the original checkout.",
     closing: "You can close this tab. NestHelper will follow up if any final details are still needed.",
   },
+  smart_labels: {
+    eyebrow: "Smart Labels order received",
+    title: "Your Smart Labels order was successful.",
+    text: "Thanks — your NestHelper Smart Labels payment was received. We’ll prepare the physical label sheets for shipment to the address you entered in Stripe Checkout.",
+    status: "Paid ✓",
+    steps: [
+      "NestHelper prepares your physical Smart Label sheets and activation allowance.",
+      "Your activation code is emailed when the order is prepared.",
+      "After the labels arrive, sign in to My Labels, redeem the code, and scan labels as you put them into use.",
+    ],
+    note: "Smart Labels are not GPS trackers. Your private storage contents, notes, locations, and photos are not shown on a public Storage Mode scan.",
+    closing: "You can close this tab. Watch for your NestHelper order and activation emails.",
+  },
 };
 
-function getSuccessContent(paymentType: PaymentType, serviceId: string): SuccessContent {
+function getSuccessContent(paymentType: PaymentType, serviceId: string, kitQuantity = 0, labelCount = 0): SuccessContent {
   const serviceLabel = getServiceLabel(serviceId);
+
+  if (paymentType === "smart_labels") {
+    const orderDetail = kitQuantity > 0 && labelCount > 0 ? ` Your order includes ${kitQuantity} kit${kitQuantity === 1 ? "" : "s"} / ${labelCount} labels.` : "";
+    return { ...baseSuccessContent.smart_labels, text: `${baseSuccessContent.smart_labels.text}${orderDetail}` };
+  }
 
   if (serviceId === "commercial-reset" && (paymentType === "service_payment" || paymentType === "custom_initial")) {
     return {
@@ -200,6 +218,10 @@ const cancelledContent: Record<PaymentType, { title: string; text: string }> = {
   additional_payment: {
     title: "Your additional payment was not completed.",
     text: "No charge was completed from this additional-payment checkout attempt. You can return to your NestHelper email and try again when you are ready.",
+  },
+  smart_labels: {
+    title: "Your Smart Labels order was not completed.",
+    text: "No charge was completed. You can return to the Smart Labels page, adjust the number of kits, and try secure Stripe Checkout again.",
   },
 };
 
@@ -278,7 +300,9 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
   const sessionId = getParam(params, "session_id");
   const paymentType = getPaymentType(params);
   const serviceId = getServiceId(params);
-  const content = getSuccessContent(paymentType, serviceId);
+  const kitQuantity = Number(getParam(params, "kits") || 0);
+  const labelCount = Number(getParam(params, "labels") || 0);
+  const content = getSuccessContent(paymentType, serviceId, kitQuantity, labelCount);
 
   if (success) {
     return (
@@ -322,8 +346,17 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
               </p>
 
               <div className="mt-5 grid gap-3">
-                <PrimaryLink href="/">Back to home</PrimaryLink>
-                <SecondaryLink href="/contact">Contact NestHelper</SecondaryLink>
+                {paymentType === "smart_labels" ? (
+                  <>
+                    <PrimaryLink href="/my-labels">Open My Labels</PrimaryLink>
+                    <SecondaryLink href="/smart-labels">Back to Smart Labels</SecondaryLink>
+                  </>
+                ) : (
+                  <>
+                    <PrimaryLink href="/">Back to home</PrimaryLink>
+                    <SecondaryLink href="/contact">Contact NestHelper</SecondaryLink>
+                  </>
+                )}
               </div>
             </aside>
           </div>
@@ -355,9 +388,11 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
                 <Mail className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-black text-nest-teal">Use the same email link</p>
+                <p className="font-black text-nest-teal">{paymentType === "smart_labels" ? "Return to Smart Labels" : "Use the same email link"}</p>
                 <p className="mt-1 text-sm font-semibold leading-6 text-nest-ink/70">
-                  Return to your NestHelper checkout email or text thread when you are ready.
+                  {paymentType === "smart_labels"
+                    ? "Go back to the Smart Labels page, choose your kit quantity, and reopen secure Stripe Checkout when you are ready."
+                    : "Return to your NestHelper checkout email or text thread when you are ready."}
                 </p>
               </div>
             </div>
@@ -376,8 +411,17 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
           </div>
 
           <div className="mx-auto mt-8 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-            <PrimaryLink href="/contact">Contact NestHelper</PrimaryLink>
-            <SecondaryLink href="/">Back home</SecondaryLink>
+            {paymentType === "smart_labels" ? (
+              <>
+                <PrimaryLink href="/smart-labels">Return to Smart Labels</PrimaryLink>
+                <SecondaryLink href="/contact">Contact NestHelper</SecondaryLink>
+              </>
+            ) : (
+              <>
+                <PrimaryLink href="/contact">Contact NestHelper</PrimaryLink>
+                <SecondaryLink href="/">Back home</SecondaryLink>
+              </>
+            )}
           </div>
         </div>
       </CheckoutShell>

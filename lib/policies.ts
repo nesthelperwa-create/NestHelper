@@ -10,8 +10,8 @@ export const policies: Policy[] = [
   {
     slug: "terms-of-service",
     title: "Terms of Service",
-    intro: "These terms explain the basic rules for requesting and receiving NestHelper services.",
-    lastUpdated: "August 7, 2026",
+    intro: "These terms explain the basic rules for requesting and receiving NestHelper services and purchasing Smart Labels.",
+    lastUpdated: "August 9, 2026",
     sections: [
       {
         heading: "Request-first service",
@@ -19,7 +19,7 @@ export const policies: Policy[] = [
       },
       {
         heading: "Payment",
-        body: "Approved requests are paid securely through Stripe. Prices shown on the website are before applicable taxes and fees unless stated otherwise. Washington sales tax is calculated in checkout or invoicing when applicable."
+        body: "Approved service requests and direct Smart Label purchases are paid securely through Stripe. Prices shown on the website are before applicable taxes and fees unless stated otherwise. Applicable sales tax is calculated in checkout or invoicing when configured and required."
       },
       {
         heading: "No childcare or medical services",
@@ -78,11 +78,11 @@ export const policies: Policy[] = [
     slug: "privacy-policy",
     title: "Privacy Policy",
     intro: "We collect and use information needed to review requests, provide NestHelper services and Smart Label features, communicate, process payments, protect the platform, and improve operations.",
-    lastUpdated: "August 7, 2026",
+    lastUpdated: "August 9, 2026",
     sections: [
       {
         heading: "Information collected",
-        body: "Forms may collect name, email, phone, service address, service preferences, pets/access notes, photos, messages, and application information. Smart Label accounts may store label names, storage locations, contents, notes, photos, collections, activation and ownership records, and account email information. For Smart Label orders, NestHelper may also retain buyer email, Etsy order identifiers, shipment or tracking information, label-pack records, activation status, and internal fulfillment notes needed to fulfill and support the order. Sensitive onboarding documents such as SSNs, ID photos, and full background-check documents should not be submitted through ordinary website forms or Smart Label notes."
+        body: "Forms may collect name, email, phone, service address, service preferences, pets/access notes, photos, messages, and application information. Smart Label accounts may store label names, storage locations, contents, notes, photos, collections, activation and ownership records, and account email information. For Smart Label orders, NestHelper may also retain buyer email, website or marketplace order identifiers, shipping address and tracking information, label-pack records, activation status, and internal fulfillment notes needed to fulfill and support the order. Sensitive onboarding documents such as SSNs, ID photos, and full background-check documents should not be submitted through ordinary website forms or Smart Label notes."
       },
       {
         heading: "Smart Label privacy",
@@ -118,15 +118,15 @@ export const policies: Policy[] = [
     slug: "smart-label-policy",
     title: "Smart Label Policy",
     intro: "This policy explains activation, privacy, Storage Mode, Lost & Found Mode, finder messages, and the limits of NestHelper Smart Labels.",
-    lastUpdated: "August 7, 2026",
+    lastUpdated: "August 9, 2026",
     sections: [
       {
         heading: "24-label activation packs",
-        body: "Each retail pack includes 24 unique printed QR labels and an activation code for 24 label claims. Buying multiple packs adds additional activation capacity to the same eligible account after each activation code is redeemed. Activation codes should be kept private and may be refused or disabled if NestHelper reasonably believes they were copied, resold without authorization, or used fraudulently."
+        body: "Each retail kit includes 24 unique printed QR labels. A retail order may include multiple 24-label kits, and NestHelper may provide one activation code for the order with the corresponding total label-claim allowance. Additional retail orders can add more activation capacity to the same eligible account after their activation code is redeemed. Activation codes should be kept private and may be refused or disabled if NestHelper reasonably believes they were copied, resold without authorization, or used fraudulently."
       },
       {
         heading: "Order and activation records",
-        body: "NestHelper may retain the buyer email, Etsy order identifier, shipment or tracking details, label-pack information, activation status, and related fulfillment records needed to deliver, activate, support, and protect Smart Label purchases. Activation codes are security credentials and should not be posted publicly or shared with people who are not authorized to use the pack."
+        body: "NestHelper may retain the buyer email, website or marketplace order identifier, shipping address and tracking details, label-pack information, activation status, and related fulfillment records needed to deliver, activate, support, and protect Smart Label purchases. Activation codes are security credentials and should not be posted publicly or shared with people who are not authorized to use the order allowance."
       },
       {
         heading: "Claiming and ownership",

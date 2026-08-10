@@ -116,6 +116,11 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    match /smartLabelOrders/{docId} {
+      allow create: if false; // created through the verified Stripe webhook only
+      allow read, update, delete: if isAdmin();
+    }
+
     match /smartLabelCollections/{docId} {
       allow create: if false; // created through trusted API route only
       allow read: if isAdmin() || isOwner(resource.data.ownerUid);

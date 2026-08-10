@@ -8,6 +8,7 @@ import { sendAdminEmail } from "@/lib/sendAdminEmail";
 import { sendPaymentReceivedEmail } from "@/lib/sendPaymentReceivedEmail";
 import { emailAliases, getPrimaryAdminNotificationRecipients } from "@/lib/emailRouting";
 import { markReservedCustomerReferralCreditsUsedForRequest } from "@/lib/referrals";
+import { isSmartLabelCheckoutSession, recordPaidSmartLabelOrder } from "@/lib/smartLabelOrdersServer";
 
 export const runtime = "nodejs";
 
@@ -469,6 +470,11 @@ export async function POST(request: Request) {
 
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
+
+      if (isSmartLabelCheckoutSession(session)) {
+        await recordPaidSmartLabelOrder(session);
+      }
+
       const requestId = session.metadata?.requestId || session.client_reference_id || "";
 
       if (requestId) {

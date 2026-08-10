@@ -40,8 +40,8 @@ export async function POST(request: Request) {
     const rawKitQuantity = Number(body.kitQuantity || 1);
     const rawComplimentaryQuantity = Number(body.complimentaryQuantity || 1);
 
-    if (packType === "retail" && (!Number.isInteger(rawKitQuantity) || rawKitQuantity < 1 || rawKitQuantity > 4)) {
-      return NextResponse.json({ ok: false, error: "Retail kit quantity must be between 1 and 4." }, { status: 400 });
+    if (packType === "retail" && (!Number.isInteger(rawKitQuantity) || rawKitQuantity < 1 || rawKitQuantity > 10)) {
+      return NextResponse.json({ ok: false, error: "Retail kit quantity must be between 1 and 10." }, { status: 400 });
     }
     if (packType === "complimentary" && (!Number.isInteger(rawComplimentaryQuantity) || rawComplimentaryQuantity < 1 || rawComplimentaryQuantity > 12)) {
       return NextResponse.json({ ok: false, error: "Complimentary label quantity must be between 1 and 12." }, { status: 400 });

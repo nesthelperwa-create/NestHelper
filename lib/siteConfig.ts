@@ -28,6 +28,8 @@ export const siteConfig = {
   foundingCode: "FOUNDINGFAMILY",
   smartLabels: {
     retailPackSize: 24,
+    retailPackPriceCents: 1999,
+    maxDirectCheckoutKits: 10,
     etsyListingUrl: "https://nesthelperlabels.etsy.com/listing/4546633761",
   },
   social: {
