@@ -139,7 +139,7 @@ export default function MyLabelsDashboard() {
           <section className="rounded-[1.8rem] border border-nest-gold/16 bg-gradient-to-br from-white via-nest-cream to-nest-mint/16 p-6 shadow-soft">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-nest-gold">How it works</p>
             <ol className="mt-4 grid gap-3 text-sm font-semibold leading-6 text-slate-700">
-              <li className="rounded-2xl bg-white/80 p-4"><span className="font-black text-nest-teal">1.</span> Sign in and activate the code that came with your Etsy order.</li>
+              <li className="rounded-2xl bg-white/80 p-4"><span className="font-black text-nest-teal">1.</span> Sign in and activate the code included with or emailed for your order.</li>
               <li className="rounded-2xl bg-white/80 p-4"><span className="font-black text-nest-teal">2.</span> Scan any unclaimed NestHelper Smart Label from your pack.</li>
               <li className="rounded-2xl bg-white/80 p-4"><span className="font-black text-nest-teal">3.</span> Name the label, save the contents, and find it later with Find My Item.</li>
             </ol>
@@ -160,9 +160,9 @@ export default function MyLabelsDashboard() {
               </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <StatCard label="Purchased" value={String(data?.summary.purchasedLabels || 0)} helper="Total label credits" icon={<Boxes size={18} />} />
-                <StatCard label="Added" value={String(data?.summary.claimedLabels || 0)} helper="Labels already claimed" icon={<PackagePlus size={18} />} />
-                <StatCard label="Remaining" value={String(data?.summary.remainingLabels || 0)} helper="Ready for scanning" icon={<Sparkles size={18} />} />
+                <StatCard label="Total allowance" value={data ? String(data.summary.purchasedLabels) : "—"} helper="Labels available from activations" icon={<Boxes size={18} />} />
+                <StatCard label="In use" value={data ? String(data.summary.claimedLabels) : "—"} helper="Labels added to your account" icon={<PackagePlus size={18} />} />
+                <StatCard label="Available" value={data ? String(data.summary.remainingLabels) : "—"} helper="Ready for your next scan" icon={<Sparkles size={18} />} />
               </div>
             </section>
 
@@ -178,14 +178,13 @@ export default function MyLabelsDashboard() {
               </form>
               <p className="mt-3 text-xs font-semibold leading-5 text-slate-500">After activation, scan any unclaimed NestHelper label from your package to add it to your dashboard.</p>
               <div className="mt-4 grid gap-2 border-t border-nest-gold/12 pt-4">
-                <a
-                  href={siteConfig.smartLabels.etsyListingUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href="/smart-labels#buy-smart-labels"
                   className="focus-ring inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-nest-teal/18 bg-nest-mint/24 px-4 py-3 text-sm font-black text-nest-teal shadow-sm transition hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/40 hover:shadow-md"
                 >
-                  <ShoppingBag size={17} /> Buy {siteConfig.smartLabels.retailPackSize} More Labels <ExternalLink size={14} />
-                </a>
+                  <ShoppingBag size={17} /> Buy {siteConfig.smartLabels.retailPackSize} More Labels
+                </Link>
+                <a href={siteConfig.smartLabels.etsyListingUrl} target="_blank" rel="noreferrer" className="text-center text-xs font-black text-nest-teal underline decoration-nest-gold/50 underline-offset-4 hover:text-nest-teal3">Prefer Etsy? Shop there <ExternalLink className="inline" size={12} /></a>
                 <Link href="/smart-labels" className="text-center text-xs font-black text-nest-teal underline decoration-nest-gold/50 underline-offset-4 hover:text-nest-teal3">Learn about Storage Mode, Lost &amp; Found, and privacy</Link>
               </div>
             </section>
@@ -217,9 +216,9 @@ export default function MyLabelsDashboard() {
             </div>
             <div className="mt-4 flex items-center gap-3 rounded-[1.2rem] border border-nest-gold/14 bg-nest-cream/60 px-4 py-3">
               <Search size={18} className="text-nest-teal" />
-              <input className="w-full bg-transparent text-sm font-semibold outline-none placeholder:text-slate-400" placeholder="Search label name, location, contents, or collection..." value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input className="w-full bg-transparent text-base font-semibold outline-none placeholder:text-slate-400 sm:text-sm" type="search" enterKeyHint="search" placeholder="Search label name, location, contents, or collection..." value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Filter your Smart Labels" />
             </div>
-            {loading ? (
+            {loading || (!data && !error) ? (
               <div className="grid place-items-center py-12"><div className="flex items-center gap-3 rounded-3xl bg-[#fbf6ea] px-5 py-4 font-black text-nest-teal"><Loader2 className="animate-spin" size={18} /> Loading labels…</div></div>
             ) : filteredLabels.length ? (
               <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

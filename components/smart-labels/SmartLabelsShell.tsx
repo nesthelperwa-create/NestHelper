@@ -22,19 +22,19 @@ export function SmartLabelsShell({ children, title, subtitle }: { children: Reac
         <div className="rounded-[2rem] border border-nest-gold/16 bg-white shadow-soft">
           <div className="border-b border-nest-gold/12 bg-gradient-to-br from-white via-nest-cream to-nest-mint/20 p-5 sm:p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-3">
-                <Image src={siteConfig.assets.logo} alt="NestHelper" width={190} height={60} className="h-auto w-40" priority />
-                <div>
+              <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center">
+                <Image src={siteConfig.assets.logo} alt="NestHelper" width={190} height={60} className="h-auto w-36 shrink-0 sm:w-40" priority />
+                <div className="min-w-0">
                   <p className="text-xs font-black uppercase tracking-[0.24em] text-nest-gold">Smart Labels</p>
-                  <h1 className="text-2xl font-black text-nest-teal sm:text-3xl">{title}</h1>
+                  <h1 className="break-words text-2xl font-black leading-tight text-nest-teal sm:text-3xl">{title}</h1>
                   <p className="mt-1 max-w-2xl text-sm font-semibold leading-6 text-slate-600">{subtitle}</p>
                 </div>
               </div>
-              <div className="inline-flex items-center justify-center rounded-full border border-nest-teal/12 bg-white px-4 py-2 text-sm font-black text-nest-teal shadow-sm">Built for quick phone scanning</div>
+              <div className="hidden items-center justify-center rounded-full border border-nest-teal/12 bg-white px-4 py-2 text-sm font-black text-nest-teal shadow-sm sm:inline-flex">Built for quick phone scanning</div>
             </div>
           </div>
 
-          <nav className="border-b border-nest-gold/12 bg-white/90 px-4 py-3 sm:px-6">
+          <nav aria-label="Smart Labels" className="border-b border-nest-gold/12 bg-white/90 px-4 py-3 sm:px-6">
             <div className="flex gap-2 overflow-x-auto pb-1">
               {navItems.map((item) => {
                 const active = pathname === item.href;
@@ -42,6 +42,7 @@ export function SmartLabelsShell({ children, title, subtitle }: { children: Reac
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-black transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/50 ${active ? "bg-nest-teal text-white shadow-lg shadow-[#075c58]/18 hover:-translate-y-0.5 hover:bg-nest-teal3 hover:shadow-xl" : "border border-nest-gold/20 bg-white text-nest-teal shadow-sm hover:-translate-y-0.5 hover:border-nest-teal/30 hover:bg-nest-mint/30 hover:shadow-md"}`}
                   >
                     {item.icon}

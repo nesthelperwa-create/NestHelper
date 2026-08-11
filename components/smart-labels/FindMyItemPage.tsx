@@ -13,11 +13,13 @@ export default function FindMyItemPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [results, setResults] = useState<DashboardLabel[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
 
   async function search(event: React.FormEvent) {
     event.preventDefault();
-    if (!user) return;
+    if (!user || !query.trim()) return;
     setLoading(true);
+    setHasSearched(true);
     setError("");
     try {
       const token = await getUserToken(user);
@@ -49,7 +51,22 @@ export default function FindMyItemPage() {
               </div>
               <div className="flex items-center gap-3 rounded-[1.3rem] border border-nest-gold/16 bg-nest-cream/50 px-4 py-3">
                 <Search size={18} className="text-nest-teal" />
-                <input className="w-full bg-transparent text-sm font-semibold outline-none placeholder:text-slate-400" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="work gloves" />
+                <input
+                  className="w-full bg-transparent text-base font-semibold outline-none placeholder:text-slate-400 sm:text-sm"
+                  type="search"
+                  enterKeyHint="search"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setHasSearched(false);
+                    setResults([]);
+                    setError("");
+                  }}
+                  placeholder="work gloves"
+                  aria-label="Search your Smart Labels"
+                />
               </div>
               <button type="submit" disabled={loading || !query.trim()} className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-60">
                 {loading ? <Loader2 className="animate-spin" size={18} /> : <PackageSearch size={18} />} Search My Labels
@@ -79,7 +96,7 @@ export default function FindMyItemPage() {
                 </Link>
               ))}
             </section>
-          ) : query.trim() && !loading ? (
+          ) : hasSearched && query.trim() && !loading && !error ? (
             <section className="rounded-[1.8rem] border border-dashed border-nest-gold/18 bg-white p-8 text-center shadow-soft">
               <PackageSearch className="mx-auto text-nest-teal" size={28} />
               <h3 className="mt-3 text-xl font-black text-nest-teal">No matching labels found. Try another item name.</h3>

@@ -337,7 +337,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
             <aside className="rounded-[1.75rem] border border-nest-teal/12 bg-nest-cream p-5 text-center shadow-sm">
               <p className="text-xs font-black uppercase tracking-[0.18em] text-nest-gold">Status</p>
               <p className="mt-2 text-2xl font-black text-nest-teal">{content.status}</p>
-              {sessionId ? (
+              {sessionId && paymentType !== "smart_labels" ? (
                 <p className="mt-3 break-all text-xs font-semibold text-nest-ink/45">Stripe session: {sessionId}</p>
               ) : null}
 
@@ -348,7 +348,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
               <div className="mt-5 grid gap-3">
                 {paymentType === "smart_labels" ? (
                   <>
-                    <PrimaryLink href="/my-labels">Open My Labels</PrimaryLink>
+                    <PrimaryLink href="/my-labels">Set up My Labels</PrimaryLink>
                     <SecondaryLink href="/smart-labels">Back to Smart Labels</SecondaryLink>
                   </>
                 ) : (

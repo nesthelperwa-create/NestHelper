@@ -19,16 +19,22 @@ export default function AccountPage() {
   const { user, loading: authLoading } = useCustomerAuth();
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       if (!user) return;
       setLoading(true);
+      setError("");
       try {
         const token = await getUserToken(user);
         const response = await fetch("/api/smart-labels/dashboard", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
         const result = await response.json().catch(() => null) as DashboardResponse | null;
-        if (response.ok && result?.ok) setData(result);
+        if (!response.ok || !result?.ok) throw new Error(result?.error || "Unable to load your account summary.");
+        setData(result);
+      } catch (loadError) {
+        setData(null);
+        setError(loadError instanceof Error ? loadError.message : "Unable to load your account summary.");
       } finally {
         setLoading(false);
       }
@@ -48,13 +54,15 @@ export default function AccountPage() {
             <SignedInBadge user={user} />
             <section className="rounded-[1.8rem] border border-nest-gold/16 bg-white p-5 shadow-soft">
               <h2 className="text-xl font-black text-nest-teal">Dashboard status</h2>
-              {loading ? <p className="mt-3 text-sm font-semibold text-slate-500">Loading…</p> : (
+              {loading ? <p className="mt-3 text-sm font-semibold text-slate-500">Loading…</p> : error ? (
+                <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-700">{error} Try refreshing the page or signing out and back in.</div>
+              ) : data ? (
                 <div className="mt-4 grid gap-3">
-                  <MiniStat label="Purchased labels" value={String(data?.summary.purchasedLabels || 0)} />
-                  <MiniStat label="Added to dashboard" value={String(data?.summary.claimedLabels || 0)} />
-                  <MiniStat label="Remaining to add" value={String(data?.summary.remainingLabels || 0)} />
+                  <MiniStat label="Total allowance" value={String(data.summary.purchasedLabels)} />
+                  <MiniStat label="Labels in use" value={String(data.summary.claimedLabels)} />
+                  <MiniStat label="Ready to add" value={String(data.summary.remainingLabels)} />
                 </div>
-              )}
+              ) : null}
             </section>
           </div>
           <div className="grid gap-5">

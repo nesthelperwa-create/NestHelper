@@ -3,7 +3,7 @@ import { getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirebaseAdminDb } from "@/lib/firebaseAdmin";
 import { cleanOptionalEmail, cleanSmartLabelFields, cleanSmartLabelText, getSmartLabelUrl, normalizeSmartLabelCode, serializeSmartLabel, type SmartLabelPublicFields } from "@/lib/smartLabels";
-import { buildContentsPreview, buildSmartLabelSearchText, cleanCollectionName, cleanContainerType, cleanPublicItemName, cleanPublicMessage, getSmartLabelOwnerSummary, hasLegacyPrivateContent, hashSmartLabelActivationCode, normalizeActivationCode, type SmartLabelLostStatus, type SmartLabelUseMode } from "@/lib/smartLabelCustomer";
+import { buildContentsPreview, buildSmartLabelSearchText, cleanCollectionName, cleanContainerType, cleanPublicItemName, cleanPublicMessage, getSmartLabelOwnerSummary, hasLegacyPrivateContent, hashSmartLabelActivationCode, normalizeActivationCode, normalizeLabelSearchText, type SmartLabelLostStatus, type SmartLabelUseMode } from "@/lib/smartLabelCustomer";
 
 export type AuthenticatedUser = {
   uid: string;
@@ -41,6 +41,9 @@ export type SmartLabelPackSummary = {
   buyerEmail: string;
   ownerEmail: string;
   etsyOrderNumber: string;
+  websiteOrderNumber: string;
+  orderSource: string;
+  packType: string;
   sheetNumbers: string;
   trackingNumber: string;
   labelsPerKit: number;
@@ -113,6 +116,9 @@ export function serializePack(doc: QueryDocumentSnapshot | { id: string; data: (
     buyerEmail: cleanOptionalEmail(data.buyerEmail),
     ownerEmail: cleanOptionalEmail(data.ownerEmail),
     etsyOrderNumber: cleanSmartLabelText(data.etsyOrderNumber, 120),
+    websiteOrderNumber: cleanSmartLabelText(data.websiteOrderNumber, 120),
+    orderSource: cleanSmartLabelText(data.orderSource, 40),
+    packType: cleanSmartLabelText(data.packType, 40) || "retail",
     sheetNumbers: cleanSmartLabelText(data.sheetNumbers, 240),
     trackingNumber: cleanSmartLabelText(data.trackingNumber, 120),
     labelsPerKit: Number.isFinite(Number(data.labelsPerKit)) ? Number(data.labelsPerKit) : 24,
@@ -456,10 +462,23 @@ export async function updateOwnedLabel(user: AuthenticatedUser, rawCode: string,
 
 export async function searchOwnedLabels(user: AuthenticatedUser, queryText: string) {
   const labels = await listCustomerLabels(user);
-  const term = normalizeActivationCode(queryText).startsWith("NH-") ? queryText : queryText;
-  const normalized = buildSmartLabelSearchText({ code: term, labelName: term, locationName: term, itemsInside: term, notes: term, containerType: term, collectionName: term });
+  const normalized = normalizeLabelSearchText(queryText);
   if (!normalized) return [];
-  return labels.filter((label) => !label.archived && (label.searchText || "").includes(normalized));
+
+  const terms = normalized.split(/\s+/).filter(Boolean);
+  return labels.filter((label) => {
+    if (label.archived) return false;
+    const haystack = label.searchText || buildSmartLabelSearchText({
+      code: label.code,
+      labelName: label.labelName,
+      locationName: label.locationName,
+      itemsInside: label.itemsInside,
+      notes: label.notes,
+      containerType: label.containerType,
+      collectionName: label.collectionName,
+    });
+    return terms.every((term) => haystack.includes(term));
+  });
 }
 
 export async function getPublicScanState(code: string) {

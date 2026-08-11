@@ -54,7 +54,7 @@ export default function SmartLabelShop() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-nest-ink/45">Quantity</p>
-            <p className="mt-1 text-sm font-bold text-nest-ink/70">{kitQuantity} kit{kitQuantity === 1 ? "" : "s"} · {labels} labels</p>
+            <p className="mt-1 text-sm font-bold text-nest-ink/70" aria-live="polite">{kitQuantity} kit{kitQuantity === 1 ? "" : "s"} · {labels} labels</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -83,7 +83,7 @@ export default function SmartLabelShop() {
       <div className="mt-5 flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.16em] text-nest-ink/45">Subtotal</p>
-          <p className="mt-1 text-3xl font-black text-nest-teal">{formatMoney(subtotalCents)}</p>
+          <p className="mt-1 text-3xl font-black text-nest-teal" aria-live="polite">{formatMoney(subtotalCents)}</p>
         </div>
         <p className="max-w-48 text-right text-xs font-semibold leading-5 text-nest-ink/55">Applicable sales tax is calculated by Stripe at checkout.</p>
       </div>

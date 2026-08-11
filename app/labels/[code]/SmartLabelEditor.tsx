@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { Camera, CheckCircle2, KeyRound, Loader2, LockKeyhole, MapPin, PackageOpen, PencilLine, QrCode, ScanLine, ShieldCheck, ShieldAlert, Trash2 } from "lucide-react";
 import { CustomerAuthCard, getUserToken, SignedInBadge, useCustomerAuth } from "@/components/smart-labels/SmartLabelsAuth";
 import { FinderContactCard } from "@/components/smart-labels/FinderContactCard";
@@ -136,6 +136,9 @@ export default function SmartLabelEditor({ code }: { code: string }) {
   const [newPin, setNewPin] = useState("");
   const [removePin, setRemovePin] = useState(false);
   const [claimBusy, setClaimBusy] = useState(false);
+  const [activationCode, setActivationCode] = useState("");
+  const [activationBusy, setActivationBusy] = useState(false);
+  const [showActivation, setShowActivation] = useState(false);
 
   function syncLegacy(nextLabel: SmartLabelPublicPayload) {
     setLegacyLabel(nextLabel);
@@ -248,6 +251,21 @@ export default function SmartLabelEditor({ code }: { code: string }) {
     update("photos", form.photos.filter((photo) => photo.id !== photoId));
   }
 
+  async function claimWithToken(token: string) {
+    const response = await fetch("/api/smart-labels/claim-label", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ code: safeCode }),
+    });
+    const result = await response.json().catch(() => null) as { ok?: boolean; error?: string; message?: string } | null;
+    if (!response.ok || !result?.ok) throw new Error(result?.error || "Unable to claim this label.");
+    return result;
+  }
+
+  function needsActivation(message: string) {
+    return message.includes("Activate a label pack") || message.includes("used all labels included");
+  }
+
   async function claimLabel() {
     if (!user) return;
     setClaimBusy(true);
@@ -255,19 +273,50 @@ export default function SmartLabelEditor({ code }: { code: string }) {
     setMessage("");
     try {
       const token = await getUserToken(user);
-      const response = await fetch("/api/smart-labels/claim-label", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ code: safeCode }),
-      });
-      const result = await response.json().catch(() => null) as { ok?: boolean; error?: string; message?: string } | null;
-      if (!response.ok || !result?.ok) throw new Error(result?.error || "Unable to claim this label.");
+      const result = await claimWithToken(token);
       setMessage(result?.message || "Label added to your dashboard.");
       window.location.href = `/my-labels/label/${encodeURIComponent(safeCode)}`;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to claim this label.");
+      const problem = err instanceof Error ? err.message : "Unable to claim this label.";
+      if (needsActivation(problem)) {
+        setShowActivation(true);
+        setError("Activate an order code below, then we’ll add this label without making you scan it again.");
+      } else {
+        setError(problem);
+      }
     } finally {
       setClaimBusy(false);
+    }
+  }
+
+  async function activateAndClaim(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || activationBusy) return;
+    if (!activationCode.trim()) {
+      setError("Enter the activation code included with or emailed for your order.");
+      return;
+    }
+
+    setActivationBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const token = await getUserToken(user);
+      const activationResponse = await fetch("/api/smart-labels/activate-pack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ activationCode }),
+      });
+      const activationResult = await activationResponse.json().catch(() => null) as { ok?: boolean; error?: string; message?: string } | null;
+      if (!activationResponse.ok || !activationResult?.ok) throw new Error(activationResult?.error || "Unable to activate this order code.");
+
+      const claimResult = await claimWithToken(token);
+      setMessage(claimResult?.message || "Activation complete. Label added to your dashboard.");
+      window.location.href = `/my-labels/label/${encodeURIComponent(safeCode)}`;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to activate and add this label.");
+    } finally {
+      setActivationBusy(false);
     }
   }
 
@@ -311,15 +360,38 @@ export default function SmartLabelEditor({ code }: { code: string }) {
                 <h2 className="mt-4 whitespace-normal break-words text-2xl font-black leading-tight text-nest-teal">This label is ready to be added</h2>
                 <p className="mt-2 whitespace-normal break-words text-sm font-semibold leading-7 text-slate-600">Add what&apos;s inside this box, bin, or tote so you can find it later. This page does not change the printed QR code or URL.</p>
                 <ul className="mt-4 grid min-w-0 gap-3 whitespace-normal break-words text-sm font-semibold leading-6 text-slate-700">
-                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4">First activate the code that came with your Etsy order in <span className="font-black text-nest-teal">My Labels</span>.</li>
-                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4">Then scan any unclaimed NestHelper Smart Label from your package.</li>
-                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4">Tap <span className="font-black text-nest-teal">Add Label</span> below to save it to your dashboard.</li>
+                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4"><span className="font-black text-nest-teal">1.</span> Sign in or create your Smart Labels account.</li>
+                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4"><span className="font-black text-nest-teal">2.</span> Tap <span className="font-black text-nest-teal">Add Label</span>. If your order is not activated yet, you can enter its code right here.</li>
+                  <li className="min-w-0 whitespace-normal break-words rounded-2xl bg-[#fbf6ea] p-4"><span className="font-black text-nest-teal">3.</span> Add a name, location, and contents. You will not need to scan this label again during setup.</li>
                 </ul>
                 <div className="mt-4 min-w-0 whitespace-normal break-words rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-800"><ShieldAlert className="mr-2 inline-block" size={16} /> Do not store passwords, financial information, security codes, or sensitive private information in label notes.</div>
                 {user && (
-                    <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
-                    <button type="button" onClick={claimLabel} disabled={claimBusy} className="btn-primary w-full min-w-0 justify-center whitespace-normal text-center disabled:cursor-not-allowed disabled:opacity-60">{claimBusy ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle2 size={18} />} Add Label</button>
-                    <Link href="/my-labels" className="inline-flex w-full min-w-0 cursor-pointer items-center justify-center whitespace-normal rounded-full border border-nest-teal/18 bg-white px-4 py-3 text-center text-sm font-black text-nest-teal shadow-sm transition-all hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/25 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45">Go to My Labels</Link>
+                  <div className="mt-5 grid min-w-0 gap-3">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                      <button type="button" onClick={claimLabel} disabled={claimBusy || activationBusy} className="btn-primary w-full min-w-0 justify-center whitespace-normal text-center disabled:cursor-not-allowed disabled:opacity-60">{claimBusy ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle2 size={18} />} Add Label</button>
+                      <Link href="/my-labels" className="inline-flex min-h-12 w-full min-w-0 cursor-pointer items-center justify-center whitespace-normal rounded-full border border-nest-teal/18 bg-white px-4 py-3 text-center text-sm font-black text-nest-teal shadow-sm transition-all hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/25 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45">Go to My Labels</Link>
+                    </div>
+                    {!showActivation ? (
+                      <button type="button" onClick={() => { setShowActivation(true); setError(""); }} className="min-h-11 cursor-pointer rounded-xl px-2 py-2 text-sm font-black text-nest-teal underline decoration-nest-gold/50 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45">Have an activation code? Enter it here</button>
+                    ) : (
+                      <form onSubmit={activateAndClaim} className="grid min-w-0 gap-3 rounded-[1.4rem] border border-nest-teal/15 bg-nest-mint/18 p-4">
+                        <div>
+                          <p className="text-sm font-black text-nest-teal">Activate this order and add the label</p>
+                          <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">Enter the code included with or emailed for your order. We’ll activate it and continue this same label setup.</p>
+                        </div>
+                        <input
+                          className="input font-mono text-base uppercase tracking-[0.14em]"
+                          value={activationCode}
+                          onChange={(event) => setActivationCode(event.target.value.toUpperCase())}
+                          placeholder="NH-7K3P9Q"
+                          autoCapitalize="characters"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          aria-label="Smart Label activation code"
+                        />
+                        <button type="submit" disabled={activationBusy || !activationCode.trim()} className="btn-primary min-h-12 w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">{activationBusy ? <Loader2 className="animate-spin" size={18} /> : <KeyRound size={18} />} Activate &amp; add this label</button>
+                      </form>
+                    )}
                   </div>
                 )}
               </div>
@@ -329,7 +401,7 @@ export default function SmartLabelEditor({ code }: { code: string }) {
                 <div className="min-w-0 overflow-hidden rounded-[1.8rem] border border-nest-gold/16 bg-gradient-to-br from-white via-nest-cream to-nest-mint/16 p-5 shadow-sm">
                   <p className="text-xs font-black uppercase tracking-[0.22em] text-nest-gold">Signed in</p>
                   <h3 className="mt-2 break-all text-xl font-black text-nest-teal">{user.email}</h3>
-                  <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">If you already activated your label pack, tap <span className="font-black">Add Label</span>. If not, go to My Labels first and enter the activation code from your order card.</p>
+                  <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">Tap <span className="font-black">Add Label</span> to continue. If your order still needs activation, you can enter its code on this page without rescanning.</p>
                 </div>
               ) : null}
             </section>

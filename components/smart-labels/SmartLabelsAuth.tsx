@@ -18,6 +18,7 @@ import { firebaseAuth } from "@/lib/firebaseClient";
 
 export function useCustomerAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -25,11 +26,15 @@ export function useCustomerAuth() {
     const unsubscribe = onAuthStateChanged(
       firebaseAuth,
       (nextUser) => {
-        if (active) setUser(nextUser);
+        if (!active) return;
+        setUser(nextUser);
+        setLoading(false);
       },
       (error) => {
         console.error("Firebase Authentication could not initialize.", error);
-        if (active) setUser(null);
+        if (!active) return;
+        setUser(null);
+        setLoading(false);
       },
     );
 
@@ -39,9 +44,9 @@ export function useCustomerAuth() {
     };
   }, []);
 
-  // Show the sign-in experience immediately while Firebase restores any
-  // existing session in the background.
-  return { user, loading: false };
+  // Wait for Firebase to restore the browser session before deciding whether
+  // to show sign-in. This avoids a brief sign-in flash between phone scans.
+  return { user, loading };
 }
 
 export async function getUserToken(user: User | null) {
@@ -288,14 +293,16 @@ export function SignedInBadge({ user }: { user: User }) {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-nest-gold/18 bg-white px-4 py-3 shadow-sm sm:w-auto">
-      <p className="text-xs font-black uppercase tracking-[0.18em] text-nest-gold">Signed in</p>
-      <p className="mt-1 max-w-full break-all text-sm font-black text-nest-teal">{user.email}</p>
+    <div className="flex w-full min-w-0 max-w-full items-center justify-between gap-3 rounded-2xl border border-nest-gold/18 bg-white px-4 py-3 shadow-sm sm:w-auto sm:max-w-sm">
+      <div className="min-w-0">
+        <p className="text-[0.68rem] font-black uppercase tracking-[0.16em] text-nest-gold">Signed in</p>
+        <p className="mt-0.5 truncate text-sm font-black text-nest-teal" title={user.email || "Signed-in account"}>{user.email || "Signed-in account"}</p>
+      </div>
       <button
         type="button"
         onClick={logout}
         disabled={busy}
-        className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-nest-teal/18 bg-white px-3 py-2 text-xs font-black text-nest-teal shadow-sm transition-all hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/30 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-nest-teal/18 bg-white px-3 py-2 text-xs font-black text-nest-teal shadow-sm transition-all hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/30 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? <Loader2 className="animate-spin" size={14} /> : <LogOut size={14} />} Sign out
       </button>

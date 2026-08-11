@@ -303,12 +303,18 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
             />
           )}
 
+          <section className="rounded-[1.5rem] border border-nest-teal/14 bg-nest-mint/18 px-4 py-4 sm:px-5">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-nest-gold">Quick setup</p>
+            <p className="mt-1 text-sm font-semibold leading-6 text-slate-700"><span className="font-black text-nest-teal">Start with just three things:</span> a label name, where it is, and what is inside. Container, collection, notes, photos, and Lost &amp; Found settings are optional.</p>
+          </section>
+
           <div className="grid gap-5 lg:grid-cols-[1.05fr,0.95fr]">
             <div className="grid gap-5">
               <Field label="Label name" icon={<PencilLine size={18} />}><input className="input" value={form.labelName} onChange={(event) => update("labelName", event.target.value)} placeholder="Garage Tote 3" /></Field>
               <Field label="Location" icon={<MapPin size={18} />}><input className="input" value={form.locationName} onChange={(event) => update("locationName", event.target.value)} placeholder="Garage shelf" /></Field>
-              <Field label="Container type" icon={<PackageOpen size={18} />}><input className="input" value={form.containerType} onChange={(event) => update("containerType", event.target.value)} placeholder="Box, bin, tote, drawer..." /></Field>
-              <Field label="Collection" icon={<PackageOpen size={18} />}>
+              <Field label="Contents" icon={<PackageOpen size={18} />}><textarea className="input min-h-32" rows={5} value={form.itemsInside} onChange={(event) => update("itemsInside", event.target.value)} placeholder="extension cords, drill bits, tape measure, work gloves" /></Field>
+              <Field label="Container type (optional)" icon={<PackageOpen size={18} />}><input className="input" value={form.containerType} onChange={(event) => update("containerType", event.target.value)} placeholder="Box, bin, tote, drawer..." /></Field>
+              <Field label="Collection (optional)" icon={<PackageOpen size={18} />}>
                 <select className="input" value={form.collectionId} onChange={(event) => {
                   const selected = collections.find((item) => item.id === event.target.value || item.collectionId === event.target.value);
                   update("collectionId", event.target.value);
@@ -318,8 +324,7 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
                   {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
                 </select>
               </Field>
-              <Field label="Contents" icon={<PackageOpen size={18} />}><textarea className="input min-h-32" rows={5} value={form.itemsInside} onChange={(event) => update("itemsInside", event.target.value)} placeholder="extension cords, drill bits, tape measure, work gloves" /></Field>
-              <Field label="Notes" icon={<PencilLine size={18} />}><textarea className="input min-h-28" rows={4} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Anything extra you want to remember" /></Field>
+              <Field label="Notes (optional)" icon={<PencilLine size={18} />}><textarea className="input min-h-28" rows={4} value={form.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Anything extra you want to remember" /></Field>
 
               <section className="rounded-[1.6rem] border border-nest-gold/16 bg-white p-4 shadow-sm">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
