@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOwnerLabel, updateOwnedLabel, verifyCustomerRequest } from "@/lib/smartLabelAccountServer";
+import { getOwnerLabel, releaseOwnedLabel, updateOwnedLabel, verifyCustomerRequest } from "@/lib/smartLabelAccountServer";
 
 export const runtime = "nodejs";
 
@@ -29,5 +29,21 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ ok: true, label, message: "Saved. Your Smart Label is updated." });
   } catch (error) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Unable to update this label." }, { status: 400 });
+  }
+}
+
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const user = await verifyCustomerRequest(request);
+    if (!user) return NextResponse.json({ ok: false, error: "Sign in to continue." }, { status: 401 });
+    const { code } = await context.params;
+    const result = await releaseOwnedLabel(user, code);
+    return NextResponse.json({
+      ok: true,
+      ...result,
+      message: "Released. This QR sticker is unclaimed again and one label was returned to your available allowance.",
+    });
+  } catch (error) {
+    return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Unable to release this label." }, { status: 400 });
   }
 }

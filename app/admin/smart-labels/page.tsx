@@ -64,6 +64,8 @@ type SmartLabelAdmin = {
   notes?: string;
   photos?: unknown[];
   pinEnabled?: boolean;
+  claimStatus?: string;
+  releaseCount?: number;
   status?: string;
   mode?: string;
   reservedOnly?: boolean;
@@ -732,8 +734,10 @@ function SmartLabelCard({ label, onUpdate, onMessage, lookupMode = false }: { la
   const status = label.status || "Ready";
   const reservedOnly = Boolean(label.reservedOnly || status === "Reserved");
   const archived = status === "Archived";
-  const name = reservedOnly ? "Reserved sticker code" : label.labelName || (hasLabelContent(label) ? "Untitled label" : "Blank label");
-  const location = reservedOnly ? label.batchName || "Sticker order CSV only" : label.locationName || label.location || "No location yet";
+  const released = !reservedOnly && label.claimStatus === "unclaimed" && Number(label.releaseCount || 0) > 0;
+  const displayStatus = released ? "Released / Unclaimed" : status;
+  const name = reservedOnly ? "Reserved sticker code" : released ? "Released label" : label.labelName || (hasLabelContent(label) ? "Untitled label" : "Blank label");
+  const location = reservedOnly ? label.batchName || "Sticker order CSV only" : released ? "Ready for another account to claim" : label.locationName || label.location || "No location yet";
   const photoCount = Array.isArray(label.photos) ? label.photos.length : 0;
 
   return (
@@ -757,7 +761,7 @@ function SmartLabelCard({ label, onUpdate, onMessage, lookupMode = false }: { la
               {getUpdatedDate(label) && <span>Updated {getUpdatedDate(label)}</span>}
             </div>
           </div>
-          <span className={`w-fit rounded-full px-3 py-1 text-xs font-black ${archived ? "bg-slate-200 text-slate-600" : status === "In use" ? "bg-[#e9f4f1] text-[#075c58]" : "bg-emerald-50 text-emerald-700"}`}>{status}</span>
+          <span className={`w-fit rounded-full px-3 py-1 text-xs font-black ${archived ? "bg-slate-200 text-slate-600" : released ? "bg-amber-100 text-amber-800" : status === "In use" ? "bg-[#e9f4f1] text-[#075c58]" : "bg-emerald-50 text-emerald-700"}`}>{displayStatus}</span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#075c58]/20 px-3 py-1.5 text-xs font-black text-[#075c58]">

@@ -50,6 +50,8 @@ function serializeAdminLabel(code: string, data: Record<string, unknown>, reserv
     notes: reservedOnly ? "" : typeof data.notes === "string" ? data.notes : "",
     photos: reservedOnly || !Array.isArray(data.photos) ? [] : data.photos,
     pinEnabled: !reservedOnly && Boolean(data.pinEnabled),
+    claimStatus: reservedOnly ? "reserved" : typeof data.claimStatus === "string" ? data.claimStatus : "",
+    releaseCount: reservedOnly ? 0 : Math.max(0, Number(data.releaseCount || 0)),
     status: reservedOnly ? "Reserved" : typeof data.status === "string" && data.status ? data.status : "Ready",
     mode: typeof data.mode === "string" ? data.mode : reservedOnly ? "csv-only" : "active",
     reservedOnly,

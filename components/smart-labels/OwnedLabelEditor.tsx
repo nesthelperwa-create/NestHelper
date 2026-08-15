@@ -31,6 +31,7 @@ type FormState = {
 
 type LabelResponse = { ok?: boolean; error?: string; message?: string; label?: DashboardLabel; collections?: Array<{ id: string; collectionId: string; name: string; description: string }> };
 type FinderMessagesResponse = { ok?: boolean; error?: string; messages?: FinderMessage[]; message?: FinderMessage };
+type ReleaseResponse = { ok?: boolean; error?: string; message?: string; code?: string; packId?: string; remainingQuantity?: number };
 
 const maxPhotos = 4;
 const maxOriginalSize = 8 * 1024 * 1024;
@@ -131,6 +132,9 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
   const [finderMessages, setFinderMessages] = useState<FinderMessage[]>([]);
   const [finderMessagesLoading, setFinderMessagesLoading] = useState(false);
   const [finderActionId, setFinderActionId] = useState("");
+  const [releasePromptOpen, setReleasePromptOpen] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const [released, setReleased] = useState<ReleaseResponse | null>(null);
 
   function sync(nextLabel: DashboardLabel) {
     setLabel(nextLabel);
@@ -233,6 +237,31 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
     update("photos", form.photos.filter((photo) => photo.id !== photoId));
   }
 
+  async function releaseLabel() {
+    if (!user || releasing) return;
+    setReleasing(true);
+    setError("");
+    setMessage("");
+    try {
+      const token = await getUserToken(user);
+      const response = await fetch(`/api/smart-labels/my-labels/${encodeURIComponent(safeCode)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = (await response.json().catch(() => null)) as ReleaseResponse | null;
+      if (!response.ok || !result?.ok) throw new Error(result?.error || "Unable to release this label.");
+      setReleased(result);
+      setReleasePromptOpen(false);
+      setLabel(null);
+      setFinderMessages([]);
+      setForm(emptyForm());
+    } catch (releaseError) {
+      setError(releaseError instanceof Error ? releaseError.message : "Unable to release this label.");
+    } finally {
+      setReleasing(false);
+    }
+  }
+
   async function save() {
     if (!user) return;
     setSaving(true);
@@ -266,6 +295,18 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
         <div className="grid place-items-center py-16"><div className="flex items-center gap-3 rounded-3xl bg-white px-5 py-4 font-black text-nest-teal shadow-soft"><Loader2 className="animate-spin" size={18} /> Loading account…</div></div>
       ) : !user ? (
         <CustomerAuthCard title="Sign in to edit this label" compact />
+      ) : released ? (
+        <section className="mx-auto max-w-2xl rounded-[1.8rem] border border-emerald-200 bg-white p-5 shadow-soft sm:p-7">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><CheckCircle2 size={24} /></div>
+          <p className="mt-4 text-xs font-black uppercase tracking-[0.2em] text-nest-gold">Label released</p>
+          <h2 className="mt-1 text-2xl font-black text-nest-teal">This QR sticker is unclaimed again</h2>
+          <p className="mt-3 text-sm font-semibold leading-7 text-slate-600">Your saved label details and finder messages were cleared. The printed QR code did not change, and one label was returned to your available allowance.</p>
+          <div className="mt-4 rounded-2xl bg-[#fbf6ea] p-4 text-sm font-semibold leading-6 text-slate-700">Another person can now scan this same physical sticker and claim it with their own NestHelper account and available label allowance.</div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Link href="/my-labels" className="btn-primary justify-center"><ArrowLeft size={16} /> Back to My Labels</Link>
+            <a href={`/labels/${encodeURIComponent(safeCode)}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-nest-teal/18 bg-white px-4 py-3 text-sm font-black text-nest-teal shadow-sm transition-all hover:-translate-y-0.5 hover:border-nest-teal/35 hover:bg-nest-mint/25 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nest-gold/45"><ScanLine size={16} /> View unclaimed scan page</a>
+          </div>
+        </section>
       ) : loading ? (
         <div className="grid place-items-center py-16"><div className="flex items-center gap-3 rounded-3xl bg-white px-5 py-4 font-black text-nest-teal shadow-soft"><Loader2 className="animate-spin" size={18} /> Loading label…</div></div>
       ) : error && !label ? (
@@ -365,6 +406,28 @@ export default function OwnedLabelEditor({ code }: { code: string }) {
               </section>
 
               <label className="flex cursor-pointer items-center gap-3 rounded-[1.5rem] border border-nest-gold/16 bg-white px-4 py-4 text-sm font-black text-nest-teal shadow-sm transition-all hover:border-nest-teal/30 hover:bg-nest-mint/15 hover:shadow-md"><input type="checkbox" checked={form.archived} onChange={(event) => update("archived", event.target.checked)} className="h-5 w-5 accent-[#075c58]" /> Archive this label in your dashboard</label>
+
+              <section className="rounded-[1.6rem] border border-rose-200 bg-rose-50 p-5 shadow-sm">
+                <div className="flex items-start gap-3 text-rose-800">
+                  <ShieldAlert size={20} className="mt-1 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-black">Release this Smart Label</h3>
+                    <p className="mt-2 text-sm font-semibold leading-6">Use this only when you want this physical QR sticker to become unclaimed so another account can take ownership.</p>
+                  </div>
+                </div>
+                {!releasePromptOpen ? (
+                  <button type="button" onClick={() => { setReleasePromptOpen(true); setError(""); }} className="mt-4 inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border border-rose-300 bg-white px-4 py-2 text-sm font-black text-rose-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-rose-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300">Release label</button>
+                ) : (
+                  <div className="mt-4 rounded-[1.3rem] border border-rose-200 bg-white p-4">
+                    <p className="text-sm font-black text-rose-800">Are you sure?</p>
+                    <p className="mt-2 text-sm font-semibold leading-6 text-slate-700">This permanently clears the label name, location, contents, notes, photos, collection, Lost &amp; Found settings, and finder messages. The printed QR sticker stays the same. You get one label back in the original pack, and a future owner must use their own available label allowance.</p>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                      <button type="button" onClick={() => setReleasePromptOpen(false)} disabled={releasing} className="min-h-11 cursor-pointer rounded-full border border-nest-teal/18 bg-white px-4 py-2 text-sm font-black text-nest-teal disabled:cursor-not-allowed disabled:opacity-60">Keep this label</button>
+                      <button type="button" onClick={releaseLabel} disabled={releasing} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-rose-700 px-4 py-2 text-sm font-black text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60">{releasing ? <Loader2 className="animate-spin" size={17} /> : <Trash2 size={17} />} Yes, release label</button>
+                    </div>
+                  </div>
+                )}
+              </section>
 
               <div className="sticky bottom-3 z-10 rounded-[1.4rem] border border-nest-gold/18 bg-white/92 p-3 shadow-xl backdrop-blur">
                 <button type="button" onClick={save} disabled={saving} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">{saving ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle2 size={18} />} Save Smart Label</button>

@@ -367,6 +367,140 @@ export async function claimLabelForUser(user: AuthenticatedUser, rawCode: string
   return result;
 }
 
+export async function releaseOwnedLabel(user: AuthenticatedUser, rawCode: string) {
+  const code = normalizeSmartLabelCode(rawCode);
+  if (!code) throw new Error("Missing label code.");
+
+  const db = getFirebaseAdminDb();
+  const labelRef = db.collection("smartLabels").doc(code);
+  const initialLabelSnap = await labelRef.get();
+  if (!initialLabelSnap.exists) throw new Error("Label not found.");
+
+  const initialData = (initialLabelSnap.data() || {}) as Record<string, unknown>;
+  if (cleanSmartLabelText(initialData.ownerUid, 200) !== user.uid) {
+    throw new Error("You do not have access to this label.");
+  }
+
+  const claimedFromPackDocId = cleanSmartLabelText(initialData.claimedFromPackDocId, 160);
+  const claimedFromPackId = cleanSmartLabelText(initialData.claimedFromPackId, 120);
+  let packRef: DocumentReference | null = claimedFromPackDocId ? db.collection("smartLabelPacks").doc(claimedFromPackDocId) : null;
+
+  if (!packRef && claimedFromPackId) {
+    const ownerPacks = await db.collection("smartLabelPacks").where("ownerUid", "==", user.uid).get();
+    const matchingPack = ownerPacks.docs.find((doc) => (cleanSmartLabelText(doc.get("packId"), 120) || doc.id) === claimedFromPackId);
+    packRef = matchingPack?.ref || null;
+  }
+
+  if (!packRef) {
+    throw new Error("This label is not linked to a reusable label pack. Contact NestHelper before releasing it.");
+  }
+  const releasePackRef = packRef;
+
+  const finderMessagesQuery = db.collection("smartLabelFinderMessages").where("labelCode", "==", code);
+  const finderRateLimitsQuery = db.collection("smartLabelFinderRateLimits").where("labelCode", "==", code);
+
+  const result = await db.runTransaction(async (transaction) => {
+    const [labelSnap, packSnap, finderMessagesSnap, finderRateLimitsSnap] = await Promise.all([
+      transaction.get(labelRef),
+      transaction.get(releasePackRef),
+      transaction.get(finderMessagesQuery),
+      transaction.get(finderRateLimitsQuery),
+    ]);
+
+    if (!labelSnap.exists) throw new Error("Label not found.");
+    const labelData = (labelSnap.data() || {}) as Record<string, unknown>;
+    if (cleanSmartLabelText(labelData.ownerUid, 200) !== user.uid) {
+      throw new Error("This label is no longer owned by your account.");
+    }
+
+    if (!packSnap.exists) {
+      throw new Error("The original label pack could not be found. Contact NestHelper before releasing this label.");
+    }
+
+    const packData = (packSnap.data() || {}) as Record<string, unknown>;
+    if (cleanSmartLabelText(packData.ownerUid, 200) !== user.uid) {
+      throw new Error("The original label pack is not owned by this account.");
+    }
+
+    const currentPackId = cleanSmartLabelText(packData.packId, 120) || packSnap.id;
+    const labelPackId = cleanSmartLabelText(labelData.claimedFromPackId, 120);
+    if (labelPackId && labelPackId !== currentPackId) {
+      throw new Error("The label pack link changed. Refresh and try again.");
+    }
+
+    const purchasedQuantity = Math.max(0, Number(packData.purchasedQuantity || 0));
+    const claimedQuantity = Math.max(0, Number(packData.claimedQuantity || 0));
+    const remainingQuantity = Math.max(0, Number(packData.remainingQuantity ?? Math.max(0, purchasedQuantity - claimedQuantity)));
+    const nextClaimedQuantity = Math.max(0, claimedQuantity - 1);
+    const nextRemainingQuantity = purchasedQuantity > 0
+      ? Math.min(purchasedQuantity, remainingQuantity + 1)
+      : remainingQuantity + 1;
+    const now = FieldValue.serverTimestamp();
+
+    transaction.set(labelRef, {
+      customerName: "",
+      customerEmail: "",
+      ownerUid: "",
+      ownerEmail: "",
+      claimedFromPackId: "",
+      claimedFromPackDocId: "",
+      claimStatus: "unclaimed",
+      claimedAt: FieldValue.delete(),
+      labelName: "",
+      locationName: "",
+      itemsInside: "",
+      notes: "",
+      photos: [],
+      collectionId: "",
+      collectionName: "",
+      containerType: "",
+      useMode: "storage",
+      lostStatus: "not_lost",
+      publicItemName: "",
+      publicMessage: "",
+      allowFinderContact: false,
+      allowFinderLocation: false,
+      archived: false,
+      status: "Ready",
+      searchText: "",
+      pinEnabled: false,
+      pinHash: "",
+      finderMessageCount: 0,
+      unreadFinderMessageCount: 0,
+      lastFinderMessageAt: FieldValue.delete(),
+      lastScannedAt: FieldValue.delete(),
+      releasedAt: now,
+      releaseCount: FieldValue.increment(1),
+      updatedAt: now,
+    }, { merge: true });
+
+    const currentPackStatus = cleanSmartLabelText(packData.status, 60);
+    const nextPackStatus = currentPackStatus === "support_hold"
+      ? "support_hold"
+      : nextClaimedQuantity === 0 ? "claimed_open" : nextRemainingQuantity > 0 ? "claimed_partial" : "claimed_full";
+
+    transaction.update(releasePackRef, {
+      claimedQuantity: nextClaimedQuantity,
+      remainingQuantity: nextRemainingQuantity,
+      status: nextPackStatus,
+      updatedAt: now,
+    });
+
+    finderMessagesSnap.docs.forEach((doc) => transaction.delete(doc.ref));
+    finderRateLimitsSnap.docs.forEach((doc) => transaction.delete(doc.ref));
+
+    return {
+      code,
+      packId: currentPackId,
+      claimedQuantity: nextClaimedQuantity,
+      remainingQuantity: nextRemainingQuantity,
+      deletedFinderMessages: finderMessagesSnap.size,
+    };
+  });
+
+  return result;
+}
+
 export async function activatePackForUser(user: AuthenticatedUser, rawActivationCode: string) {
   const activationCode = normalizeActivationCode(rawActivationCode);
   if (!activationCode || activationCode.length < 5) throw new Error("Enter the activation code included with your order.");
