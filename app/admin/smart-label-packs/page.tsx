@@ -282,7 +282,7 @@ export default function AdminSmartLabelPacksPage() {
             {loading ? <div className="rounded-2xl bg-[#fbf6ea] p-4 text-[#075c58]">Loading packs...</div> : displayed.length ? displayed.map((pack) => {
               const held = pack.status === "support_hold";
               const actionBusy = packActionId === pack.id;
-              const canReplaceCode = Number(pack.claimedQuantity || 0) === 0 && !pack.ownerUid && !pack.ownerEmail;
+              const canReplaceCode = Number(pack.claimedQuantity || 0) === 0 && !pack.ownerUid;
               const replacementCode = replacementCodes[pack.id] || "";
               return (
                 <div key={pack.id} className={`rounded-[1.4rem] border p-4 ${held ? "border-amber-300 bg-amber-50" : "border-[#eadfc8] bg-[#fbf6ea]"}`}>
