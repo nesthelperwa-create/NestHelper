@@ -109,11 +109,14 @@ export default function LabelSetsPage() {
                           <h3 className="mt-1 text-lg font-black text-nest-teal">{pack.purchasedQuantity} labels</h3>
                           {orderReference ? <p className="mt-1 break-all text-xs font-semibold text-slate-500">Order {orderReference}</p> : null}
                         </div>
-                        <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-nest-teal shadow-sm">{pack.remainingQuantity} available</span>
+                        {pack.status === "support_hold"
+                          ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-800 shadow-sm">Support hold</span>
+                          : <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-nest-teal shadow-sm">{pack.remainingQuantity} available</span>}
                       </div>
                       <div className="mt-3 grid gap-1 text-sm font-semibold text-slate-600">
                         <p><span className="font-black text-slate-800">In use:</span> {pack.claimedQuantity} of {pack.purchasedQuantity}</p>
                         <p><span className="font-black text-slate-800">Status:</span> {pack.status.replace(/_/g, " ")}</p>
+                        {pack.status === "support_hold" && <p className="mt-1 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">New label claims are temporarily paused while NestHelper helps with this pack. Your existing claimed labels are still yours.</p>}
                         {pack.trackingNumber && <p className="break-all"><span className="font-black text-slate-800">Tracking:</span> {pack.trackingNumber}</p>}
                       </div>
                     </div>

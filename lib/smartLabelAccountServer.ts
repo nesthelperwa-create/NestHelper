@@ -166,7 +166,7 @@ export async function getCustomerSummary(user: AuthenticatedUser) {
   ]);
   const purchased = packs.reduce((sum, pack) => sum + pack.purchasedQuantity, 0);
   const claimedCapacity = packs.reduce((sum, pack) => sum + pack.claimedQuantity, 0);
-  const remaining = packs.reduce((sum, pack) => sum + pack.remainingQuantity, 0);
+  const remaining = packs.reduce((sum, pack) => sum + (pack.status === "support_hold" ? 0 : pack.remainingQuantity), 0);
   const counts = {
     all: labels.filter((label) => !label.archived).length,
     storage: labels.filter((label) => !label.archived && label.useMode === "storage").length,
@@ -299,12 +299,14 @@ export async function claimLabelForUser(user: AuthenticatedUser, rawCode: string
 
   const result = await db.runTransaction(async (transaction) => {
     const packSnaps = await Promise.all(packRefs.map((ref) => transaction.get(ref)));
-    const packSnap = packSnaps
+    const sortedPacks = packSnaps
       .filter((snap) => snap.exists)
-      .sort((a, b) => timestampToIso(a.get("activatedAt") || a.get("createdAt")).localeCompare(timestampToIso(b.get("activatedAt") || b.get("createdAt"))))
-      .find((snap) => Number(snap.get("remainingQuantity") || 0) > 0);
+      .sort((a, b) => timestampToIso(a.get("activatedAt") || a.get("createdAt")).localeCompare(timestampToIso(b.get("activatedAt") || b.get("createdAt"))));
+    const heldPackWithCapacity = sortedPacks.find((snap) => cleanSmartLabelText(snap.get("status"), 60) === "support_hold" && Number(snap.get("remainingQuantity") || 0) > 0);
+    const packSnap = sortedPacks.find((snap) => cleanSmartLabelText(snap.get("status"), 60) !== "support_hold" && Number(snap.get("remainingQuantity") || 0) > 0);
 
     if (!packSnap) {
+      if (heldPackWithCapacity) throw new Error("Your Smart Label pack is on support hold. Contact NestHelper or wait until the hold is removed before claiming another label.");
       throw new Error("You have used all labels included with your current pack. Activate another pack to add more labels.");
     }
 
@@ -519,7 +521,11 @@ export async function activatePackForUser(user: AuthenticatedUser, rawActivation
     const purchasedQuantity = Math.max(0, Number(data.purchasedQuantity || 0));
     const claimedQuantity = Math.max(0, Number(data.claimedQuantity || 0));
     const remainingQuantity = Math.max(0, Number(data.remainingQuantity ?? purchasedQuantity - claimedQuantity));
+    const currentActivationCodeHash = cleanSmartLabelText(data.activationCodeHash, 200);
+    const packStatus = cleanSmartLabelText(data.status, 60);
 
+    if (currentActivationCodeHash !== activationCodeHash) throw new Error("That activation code is no longer valid. Ask NestHelper for the replacement code.");
+    if (packStatus === "support_hold") throw new Error("This Smart Label pack is temporarily on support hold. Contact NestHelper before activating it.");
     if (ownerUid && ownerUid !== user.uid) throw new Error("This activation code has already been claimed.");
 
     transaction.update(packRef, {

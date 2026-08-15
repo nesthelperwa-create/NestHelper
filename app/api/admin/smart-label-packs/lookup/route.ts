@@ -16,6 +16,7 @@ type SmartLabelPackLookupRecord = {
   websiteOrderNumber?: unknown;
   buyerEmail?: unknown;
   ownerEmail?: unknown;
+  ownerUid?: unknown;
   activationCodeLastFour?: unknown;
   trackingNumber?: unknown;
   sheetNumbers?: unknown;
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
         packId: cleanSmartLabelText(pack.packId, 120) || pack.id,
         buyerEmail: cleanOptionalEmail(pack.buyerEmail),
         ownerEmail: cleanOptionalEmail(pack.ownerEmail),
+        ownerUid: cleanSmartLabelText(pack.ownerUid, 200),
         etsyOrderNumber: cleanSmartLabelText(pack.etsyOrderNumber, 120),
         websiteOrderNumber: cleanSmartLabelText(pack.websiteOrderNumber, 120),
         trackingNumber: cleanSmartLabelText(pack.trackingNumber, 120),
