@@ -154,7 +154,7 @@ export async function POST(request: Request) {
     const requestId = getString(body.requestId);
     const followUpDate = getDateInput(body.followUpDate);
     const followUpWindow = getString(body.followUpWindow).slice(0, 140);
-    const cadence = getString(body.cadence).slice(0, 80) || "One-time follow-up";
+    const cadence = getString(body.cadence).slice(0, 80) || "One-time repeat";
     const followUpCreateAs = getString(body.followUpCreateAs).toLowerCase() === "recurring" ? "recurring" : "one-time";
     const isRecurringFollowUp = followUpCreateAs === "recurring";
     const serviceTitle = getString(body.serviceTitle).slice(0, 180);
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
     const internalNote = getString(body.internalNote).slice(0, 300);
 
     if (!requestId) return NextResponse.json({ ok: false, error: "Missing source request ID." }, { status: 400 });
-    if (!followUpDate) return NextResponse.json({ ok: false, error: "Choose the next visit date before creating the follow-up request." }, { status: 400 });
+    if (!followUpDate) return NextResponse.json({ ok: false, error: "Choose the next visit date before creating the repeat / recurring request." }, { status: 400 });
 
     const db = getFirebaseAdminDb();
     const sourceRef = db.collection("serviceRequests").doc(requestId);
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
         {
           ok: false,
           duplicateRequestId: duplicateFollowUp.id,
-          error: "A follow-up / recurring request already exists for this source request and visit date. Open the existing request instead of creating a duplicate.",
+          error: "A repeat / recurring request already exists for this source request and visit date. Open the existing request instead of creating a duplicate.",
         },
         { status: 409 }
       );
@@ -224,8 +224,8 @@ export async function POST(request: Request) {
     const finalServiceTitle = serviceTitle || sourceServiceTitle;
 
     const noteLines = [
-      `Follow-up / recurring request created from ${requestId}.`,
-      `Create as: ${isRecurringFollowUp ? "Recurring visit" : "One-time follow-up"}`,
+      `Repeat / recurring request created from ${requestId}.`,
+      `Create as: ${isRecurringFollowUp ? "Recurring visit" : "One-time repeat"}`,
       cadence ? `Planned cadence: ${cadence}` : "",
       finalServiceTitle ? `Service plan: ${finalServiceTitle}` : "",
       agreedPrice ? `Agreed price: $${agreedPrice}` : "",
@@ -242,8 +242,8 @@ export async function POST(request: Request) {
       selectedServiceTitle: finalServiceTitle,
       serviceTitle: finalServiceTitle,
       packageType: finalServiceTitle,
-      requestType: isRecurringFollowUp ? "Recurring service visit" : "Follow-up service visit",
-      status: isRecurringFollowUp ? "Recurring Scheduled" : "Follow-up Scheduled",
+      requestType: isRecurringFollowUp ? "Recurring service visit" : "Repeat service visit",
+      status: isRecurringFollowUp ? "Recurring Scheduled" : "Repeat Scheduled",
       paymentStatus: "Not Paid",
       preferredDate: followUpDate,
       preferredWindow: followUpWindow || getString(source.preferredWindow || source.preferredTime),
@@ -258,14 +258,24 @@ export async function POST(request: Request) {
       suppliesPreference,
       petNotes,
       specialInstructions,
+      // Keep the legacy followUp* provenance fields so older admin/reporting code remains compatible.
+      // One-time copies also receive explicit repeat* fields so they match Laundry Rescue terminology.
       isFollowUpRequest: true,
       isRecurringServiceRequest: isRecurringFollowUp,
+      isRepeatRequest: !isRecurringFollowUp,
       followUpCreateAs,
       followUpFromRequestId: requestId,
       followUpFromCustomerName: sourceName,
       followUpFromCustomerEmail: sourceEmail,
       followUpCreatedAtIso: nowIso,
       followUpCreatedBy: decoded.email || "admin",
+      ...(!isRecurringFollowUp ? {
+        repeatFromRequestId: requestId,
+        repeatFromCustomerName: sourceName,
+        repeatFromCustomerEmail: sourceEmail,
+        repeatCreatedAtIso: nowIso,
+        repeatCreatedBy: decoded.email || "admin",
+      } : {}),
       adminNotes: noteLines,
       createdAt: FieldValue.serverTimestamp(),
       submittedAt: FieldValue.serverTimestamp(),
@@ -297,7 +307,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    console.error("Unable to create follow-up service request", error);
-    return NextResponse.json({ ok: false, error: "Unable to create follow-up service request." }, { status: 500 });
+    console.error("Unable to create repeat / recurring service request", error);
+    return NextResponse.json({ ok: false, error: "Unable to create repeat / recurring service request." }, { status: 500 });
   }
 }

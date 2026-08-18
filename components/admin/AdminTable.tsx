@@ -451,8 +451,9 @@ function getAdminQueueKey(item: AdminDoc | null | undefined) {
   const paymentText = getAdminPaymentText(item);
   if (status === "completed") return "completed";
   if (["canceled", "cancelled", "declined", "not eligible", "archived"].includes(status) || status.startsWith("closed") || status.includes("no response")) return "closed";
-  if (!status || ["new", "needs info", "follow-up needed", "pending review", "reviewing", "requested"].includes(status) || status.includes("review") || status.includes("follow")) return "needs-review";
+  // Scheduled repeat/recurring records belong with scheduled work, including legacy "Follow-up Scheduled" records.
   if (recordLooksPaid(item) || status.includes("scheduled") || status.includes("assigned")) return "paid-scheduled";
+  if (!status || ["new", "needs info", "follow-up needed", "pending review", "reviewing", "requested"].includes(status) || status.includes("review") || status.includes("follow")) return "needs-review";
   if (isPaymentRequestSentAdminStatus(status) || isPaymentRequestSentText(paymentText)) return "payment";
   if (isQuoteSentAdminStatus(status)) return "quote-sent";
   if (status.includes("approved") || status === "final invoice created") return "needs-payment";
@@ -713,26 +714,30 @@ function ModalServiceBadge({ item }: { item: AdminDoc }) {
 function getRequestOriginBadges(item: AdminDoc) {
   const badges: { label: string; title: string; className: string }[] = [];
   const statusText = String(item.status || item.requestType || "").toLowerCase();
+  const isRecurring = Boolean(item.isRecurringServiceRequest || statusText.includes("recurring scheduled"));
+  const isRepeat = !isRecurring && Boolean(
+    item.isRepeatRequest ||
+    item.repeatLaundry ||
+    item.repeatFromRequestId ||
+    item.isFollowUpRequest ||
+    item.followUpFromRequestId ||
+    statusText.includes("repeat scheduled") ||
+    statusText.includes("follow-up scheduled")
+  );
 
-  if (item.isRepeatRequest || item.repeatLaundry || item.repeatFromRequestId || statusText.includes("repeat scheduled")) {
+  if (isRepeat) {
     badges.push({
       label: "Repeat",
-      title: "Created from a previous Laundry Rescue request.",
+      title: "Created from a previous service request.",
       className: "border-sky-200 bg-sky-50 text-sky-800",
     });
   }
 
-  if (item.isRecurringServiceRequest || statusText.includes("recurring scheduled")) {
+  if (isRecurring) {
     badges.push({
       label: "Recurring",
       title: "Created as part of a recurring service plan.",
       className: "border-purple-200 bg-purple-50 text-purple-800",
-    });
-  } else if (item.isFollowUpRequest || item.followUpFromRequestId || statusText.includes("follow-up scheduled")) {
-    badges.push({
-      label: "Follow-up",
-      title: "Created from a previous service request.",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-800",
     });
   }
 
@@ -1290,7 +1295,7 @@ function AdminDetailWorkflowNav({
     if (showFamilyPaymentBreakdownPanel) navItems.push({ href: "#admin-section-family-breakdown", label: "2", title: "Build draft" });
     navItems.push({ href: "#admin-section-internal-notes", label: "Note", title: item.service === "laundry-rescue" ? "Bags/notes" : "Admin notes" });
     if (item.service === "laundry-rescue") navItems.push({ href: "#admin-section-repeat-laundry", label: "↻", title: "Repeat" });
-    if (item.service !== "laundry-rescue") navItems.push({ href: "#admin-section-recurring-service", label: "↻", title: "Follow-up" });
+    if (item.service !== "laundry-rescue") navItems.push({ href: "#admin-section-recurring-service", label: "↻", title: "Repeat / recurring" });
     if (showPaymentActions) navItems.push({ href: "#admin-section-payment", label: "3", title: item.service === "laundry-rescue" ? "Deposit" : "Payment" });
     if (showLaundryFinalBalance) navItems.push({ href: "#admin-section-laundry-final", label: "4", title: "Laundry final" });
     if (showPaymentActions) navItems.push({ href: "#admin-section-additional-payment", label: "Add", title: "Add'l pay" });
@@ -2521,8 +2526,9 @@ function joinOriginalRequestAnswers(item: AdminDoc | null, keyGroups: string[][]
 
 function normalizeFollowUpCadence(value: string) {
   const text = value.trim();
-  if (!text) return "One-time follow-up";
+  if (!text) return "One-time repeat";
   const normalized = text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (["onetimefollowup", "onetimerepeat", "onetime", "oneoff"].includes(normalized)) return "One-time repeat";
   if (["biweekly", "everyotherweek", "every2weeks", "twiceamonth"].includes(normalized)) return "Biweekly";
   if (normalized.includes("weekly")) return "Weekly";
   if (normalized.includes("monthly")) return "Monthly";
@@ -4230,11 +4236,11 @@ export default function AdminTable({
   async function createFollowUpServiceRequest() {
     if (!selected || collectionName !== "serviceRequests" || selected.service === "laundry-rescue") return;
 
-    const confirmed = window.confirm(`Create a new ${followUpCreateAs === "recurring" ? "recurring" : "one-time follow-up"} service request? The current request will stay unchanged. The new request will start unpaid.`);
+    const confirmed = window.confirm(`Create a new ${followUpCreateAs === "recurring" ? "recurring" : "repeat"} service request? The current request will stay unchanged. The new request will start unpaid.`);
     if (!confirmed) return;
 
     setFollowUpBusy(true);
-    setActiveAction("Creating follow-up service request...");
+    setActiveAction(`Creating ${followUpCreateAs === "recurring" ? "recurring" : "repeat"} service request...`);
     setFollowUpMessage("");
     setFollowUpError("");
     setFollowUpCreatedRequestId("");
@@ -4249,6 +4255,7 @@ export default function AdminTable({
           followUpDate,
           followUpWindow,
           cadence: followUpCadence,
+          followUpCreateAs,
           serviceTitle: followUpServiceTitle,
           agreedPrice: followUpAgreedPrice,
           estimatedHours: followUpEstimatedHours,
@@ -4265,20 +4272,20 @@ export default function AdminTable({
       if (!res.ok || !data.ok) {
         if (data.duplicateRequestId) {
           setFollowUpCreatedRequestId(String(data.duplicateRequestId));
-          setFollowUpMessage(data.error || "A follow-up request already exists for that source request and visit date. Open the existing request instead.");
+          setFollowUpMessage(data.error || "A repeat / recurring request already exists for that source request and visit date. Open the existing request instead.");
           return;
         }
-        throw new Error(data.error || "Unable to create follow-up service request.");
+        throw new Error(data.error || "Unable to create repeat / recurring service request.");
       }
 
       if (data.newRequestId) setFollowUpCreatedRequestId(String(data.newRequestId));
-      setFollowUpMessage(`Follow-up request created${data.newRequestId ? `: ${data.newRequestId}` : ""}. It will appear as a new request in the dashboard.`);
+      setFollowUpMessage(`${followUpCreateAs === "recurring" ? "Recurring" : "Repeat"} request created${data.newRequestId ? `: ${data.newRequestId}` : ""}. It will appear as a new request in the dashboard.`);
       if (data.sourceUpdates) {
         setSelected((prev) => (prev ? { ...prev, ...data.sourceUpdates } : prev));
         setItems((prev) => prev.map((item) => item.id === selected.id ? { ...item, ...data.sourceUpdates } : item));
       }
     } catch (error) {
-      setFollowUpError(error instanceof Error ? error.message : "Unable to create follow-up service request.");
+      setFollowUpError(error instanceof Error ? error.message : "Unable to create repeat / recurring service request.");
     } finally {
       setFollowUpBusy(false);
       setActiveAction("");
@@ -6282,10 +6289,10 @@ export default function AdminTable({
             )}
 
             {collectionName === "serviceRequests" && selected.service !== "laundry-rescue" && (
-              <AdminCollapsibleSection id="admin-section-recurring-service" eyebrow="Follow-up / recurring" title="Create a new follow-up request">
+              <AdminCollapsibleSection id="admin-section-recurring-service" eyebrow="Repeat / recurring" title="Create a repeat or recurring request">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#b98a2f]">Follow-up / recurring visit</p>
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#b98a2f]">Repeat / recurring visit</p>
                     <h4 className="mt-1 text-lg font-black text-[#075c58]">Create a new request for the next visit</h4>
                     <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">
                       Loads the original service details into editable fields, then creates a fresh request. The old request stays unchanged and customers are not emailed automatically.
@@ -6293,7 +6300,7 @@ export default function AdminTable({
                   </div>
                   {selected.latestFollowUpRequestId && (
                     <div className="rounded-2xl bg-white px-4 py-3 text-xs font-bold text-slate-600">
-                      Last follow-up: <span className="font-black text-[#075c58]">{String(selected.latestFollowUpRequestId)}</span>
+                      Last repeat / recurring: <span className="font-black text-[#075c58]">{String(selected.latestFollowUpRequestId)}</span>
                     </div>
                   )}
                 </div>
@@ -6301,7 +6308,7 @@ export default function AdminTable({
                 <div className="mt-4 rounded-2xl border border-[#eadfc8] bg-white/80 p-3 sm:p-4">
                   <p className="text-xs font-black uppercase tracking-[0.18em] text-[#b98a2f]">Next visit details</p>
                   <p className="mt-1 text-xs font-semibold leading-5 text-slate-600">
-                    Use this for Whole Home Cleaning, Parent Reset, Specific Area Reset, Move-In/Move-Out, Move Prep, Errand Helper, or Commercial follow-up visits.
+                    Use this for Whole Home Cleaning, Parent Reset, Specific Area Reset, Move-In/Move-Out, Move Prep, Errand Helper, or Commercial repeat and recurring visits.
                   </p>
 
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -6339,7 +6346,7 @@ export default function AdminTable({
                         onChange={(e) => setFollowUpCreateAs(e.target.value === "recurring" ? "recurring" : "one-time")}
                         className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]"
                       >
-                        <option value="one-time">One-time follow-up</option>
+                        <option value="one-time">One-time repeat</option>
                         <option value="recurring">Recurring visit</option>
                       </select>
                       <span className="text-xs font-semibold leading-5 text-slate-500">Customer cadence can prefill below, but the new request only becomes recurring when you choose Recurring visit here.</span>
@@ -6351,7 +6358,7 @@ export default function AdminTable({
                         onChange={(e) => setFollowUpCadence(e.target.value)}
                         className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]"
                       >
-                        <option value="One-time follow-up">One-time follow-up</option>
+                        <option value="One-time repeat">One-time repeat</option>
                         <option value="Weekly">Weekly</option>
                         <option value="Biweekly">Biweekly</option>
                         <option value="Monthly">Monthly</option>
@@ -6436,7 +6443,7 @@ export default function AdminTable({
                     <input
                       value={followUpInternalNote}
                       onChange={(e) => setFollowUpInternalNote(e.target.value.slice(0, 300))}
-                      placeholder="Optional: customer confirmed recurring by text"
+                      placeholder="Optional: customer confirmed repeat / recurring visit by text"
                       className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-normal text-slate-800 outline-none focus:border-[#075c58]"
                     />
                   </label>
@@ -6444,7 +6451,7 @@ export default function AdminTable({
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button type="button" disabled={followUpBusy} onClick={createFollowUpServiceRequest} className={getAdminActionClass("primary")}>
-                    {followUpBusy ? <><ActionSpinner /> Creating...</> : "Create follow-up request"}
+                    {followUpBusy ? <><ActionSpinner /> Creating...</> : followUpCreateAs === "recurring" ? "Create recurring request" : "Create repeat request"}
                   </button>
                   {followUpCreatedRequestId && (
                     <button type="button" onClick={() => openCreatedServiceRequest(followUpCreatedRequestId, "follow-up")} className={getAdminActionClass("secondary")}>
@@ -6452,7 +6459,7 @@ export default function AdminTable({
                     </button>
                   )}
                   <p className="text-xs font-semibold text-slate-600">
-                    The new request starts unpaid with payment links, invoice links, and completion history blank. The Create as choice controls whether it is marked one-time or recurring.
+                    The new request starts unpaid with payment links, invoice links, and completion history blank. Choose One-time repeat for another standalone visit, or Recurring visit for an ongoing service plan.
                   </p>
                 </div>
               </AdminCollapsibleSection>
