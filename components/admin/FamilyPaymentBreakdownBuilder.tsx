@@ -97,7 +97,7 @@ const FAMILY_PRESETS = [
   {
     id: "whole-home-reset-reviewed",
     label: "Whole Home Cleaning reviewed amount",
-    description: "Draft whole-home cleaning estimate based on square footage, bedrooms/bathrooms, visit type, condition, pets, access, photos, and optional detail add-ons. Review before sending.",
+    description: "Reviewed Whole Home Cleaning amount based on the approved home size, scope, condition, access, and selected detail work.",
     unit: "flat",
     rate: "329",
     amount: "329",
@@ -113,7 +113,7 @@ const FAMILY_PRESETS = [
   {
     id: "specific-area-reset-reviewed",
     label: "Specific Area(s) Reset reviewed amount",
-    description: "Reviewed amount for selected rooms or focused areas such as kitchen, bathroom(s), pantry, closet, playroom, laundry area, garage, fridge, oven, or a few rooms. Review before sending.",
+    description: "Reviewed amount for selected rooms or focused areas.",
     unit: "flat",
     rate: "249",
     amount: "249",
@@ -129,7 +129,7 @@ const FAMILY_PRESETS = [
   {
     id: "garage-reset-reviewed",
     label: "Garage / storage area reviewed amount",
-    description: "Draft garage, storage, shed, or heavy-clutter estimate based on size, clutter level, sorting needs, access, photos, disposal prep, and safety notes. Review before sending.",
+    description: "Reviewed amount for the approved garage, storage, shed, or heavy-clutter scope.",
     unit: "flat",
     rate: "349",
     amount: "349",
@@ -137,7 +137,7 @@ const FAMILY_PRESETS = [
   {
     id: "move-out-cleaning-reviewed",
     label: "Move-In / Move-Out Cleaning reviewed amount",
-    description: "Draft move-in / move-out cleaning estimate based on square footage, bedrooms/bathrooms, empty-home status, condition, photos, and priority areas. Review before sending.",
+    description: "Reviewed Move-In / Move-Out Cleaning amount based on the approved home size, condition, access, and priority areas.",
     unit: "flat",
     rate: "395",
     amount: "395",
@@ -343,6 +343,31 @@ function cleanNumber(value: unknown) {
 
 function getString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function cleanCustomerFacingLineText(value: unknown) {
+  return getString(value)
+    .replace(/selected roor\b/gi, "selected rooms")
+    .replace(/Reviewed amount for selected rooms or focused areas such as kitchen, bathroom\(s\), pantry, closet, playroom, laundry area, garage, fridge, oven, or a few rooms\.?/gi, "Reviewed amount for selected rooms or focused areas.")
+    .replace(/\s*Review(?:ed)? before sending\.?/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function isSpecificAreaReviewedLine(line: Pick<FamilyLineItem, "preset" | "label">) {
+  const preset = getString(line.preset).toLowerCase();
+  const label = getString(line.label).toLowerCase();
+  return preset.startsWith("specific-area-reset-") || label.includes("specific area(s) reset") || label.includes("specific area reset");
+}
+
+function getCustomerFacingLineDetails(line: FamilyLineItem) {
+  const note = cleanCustomerFacingLineText(line.note);
+  if (isSpecificAreaReviewedLine(line)) {
+    return note || "Reviewed amount for selected rooms or focused areas.";
+  }
+
+  const description = cleanCustomerFacingLineText(line.description);
+  return [description, note ? `Note: ${note}` : ""].filter(Boolean).join(" ");
 }
 
 function formatServicePeriodLabel(start: string, end: string) {
@@ -650,8 +675,8 @@ function lineFromSaved(line: any): FamilyLineItem {
   return {
     id: getString(line.id) || makeId(),
     preset: getString(line.preset) || "custom-approved-line",
-    label: getString(line.label) || "Custom approved line item",
-    description: getString(line.description),
+    label: cleanCustomerFacingLineText(getString(line.label) || "Custom approved line item"),
+    description: cleanCustomerFacingLineText(line.description),
     quantity: getString(line.quantity) || "1",
     unit: getString(line.unit) || "flat",
     rate: getString(line.rate) || "0",
@@ -710,9 +735,10 @@ function buildCustomerBreakdownText({
     .filter((line) => calculateLineAmount(line) > 0 || line.label.trim())
     .map((line) => {
       const amount = calculateLineAmount(line);
-      const details = [line.description, line.note ? `Note: ${line.note}` : ""].filter(Boolean).join(" ");
+      const safeLabel = cleanCustomerFacingLineText(line.label) || "NestHelper service item";
+      const details = getCustomerFacingLineDetails(line);
       return [
-        `• ${line.label}`,
+        `• ${safeLabel}`,
         `  Amount: ${formatMoney(amount)}`,
         `  Basis: ${formatQuantity(line)}`,
         details ? `  Details: ${details}` : "",
@@ -1222,7 +1248,7 @@ export default function FamilyPaymentBreakdownBuilder({
 
       {open && (
         <div className="fixed inset-x-0 bottom-0 top-[4.25rem] z-[120] overflow-y-auto overflow-x-hidden bg-slate-950/70 p-2 sm:top-[5.25rem] sm:p-6" onClick={(e) => e.stopPropagation()}>
-          <div className="mx-auto mb-8 w-full max-w-6xl overflow-hidden rounded-[1.5rem] bg-white shadow-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label="Family payment summary builder">
+          <div className="mx-auto mb-8 w-full max-w-6xl overflow-visible rounded-[1.5rem] bg-white shadow-2xl sm:rounded-[2rem]" role="dialog" aria-modal="true" aria-label="Family payment summary builder">
             <div className="sticky top-0 z-20 rounded-t-[1.5rem] border-b border-[#eadfc8] bg-white/95 p-3 backdrop-blur sm:rounded-t-[2rem] sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -1251,14 +1277,14 @@ export default function FamilyPaymentBreakdownBuilder({
                   </div>
                 </div>
 
-                <div className="min-w-0 max-w-full overflow-hidden rounded-3xl border-2 border-[#075c58]/25 bg-[#f4fbf8] p-3 sm:p-4">
-                  <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+                <div className="min-w-0 max-w-full overflow-visible rounded-3xl border-2 border-[#075c58]/25 bg-[#f4fbf8] p-3 sm:p-4">
+                  <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                     <label className="grid gap-2 text-sm font-bold text-slate-700">
                       Checkout service
                       <select
                         value={checkoutServiceId}
                         onChange={(e) => changeCheckoutService(e.target.value)}
-                        className="cursor-pointer rounded-2xl border border-[#cfe4da] bg-white px-4 py-3 text-sm font-black text-[#075c58] outline-none focus:border-[#075c58] focus:ring-4 focus:ring-[#075c58]/15"
+                        className="w-full min-w-0 max-w-full cursor-pointer rounded-2xl border border-[#cfe4da] bg-white px-4 py-3 text-sm font-black text-[#075c58] outline-none focus:border-[#075c58] focus:ring-4 focus:ring-[#075c58]/15"
                       >
                         {CHECKOUT_SERVICE_OPTIONS.map((option) => (
                           <option key={option.id} value={option.id}>{option.label}</option>
@@ -1282,7 +1308,7 @@ export default function FamilyPaymentBreakdownBuilder({
                     </label>
                     <label className="grid gap-2 text-sm font-bold text-slate-700">
                       Payment type
-                      <select value={paymentPlan} onChange={(e) => { markDirty(); setPaymentPlan(e.target.value); }} className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]">
+                      <select value={paymentPlan} onChange={(e) => { markDirty(); setPaymentPlan(e.target.value); }} className="w-full min-w-0 max-w-full rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]">
                         <option>One-time family service</option>
                         <option>2-Hour Parent Reset</option>
                         <option>Parent Reset Plan</option>
@@ -1420,10 +1446,11 @@ export default function FamilyPaymentBreakdownBuilder({
                 )}
 
                 <div className="rounded-3xl border border-[#eadfc8] bg-white p-4">
+                  <p className="mb-3 text-xs font-semibold leading-5 text-slate-500">Preset line titles and descriptions below are customer-facing. Put customer-specific scope in the optional line note, and keep internal reminders in Private admin notes.</p>
                   <div className="flex flex-col gap-3 md:flex-row md:items-end">
                     <label className="grid flex-1 gap-2 text-sm font-bold text-slate-700">
                       Add line item
-                      <select value={selectedPreset} onChange={(e) => setSelectedPreset(e.target.value)} className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]">
+                      <select value={selectedPreset} onChange={(e) => setSelectedPreset(e.target.value)} className="w-full min-w-0 max-w-full rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]">
                         {FAMILY_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
                       </select>
                     </label>
@@ -1446,11 +1473,11 @@ export default function FamilyPaymentBreakdownBuilder({
                           <div className="mt-3 grid gap-3 lg:grid-cols-2">
                             <label className="grid gap-2 text-sm font-bold text-slate-700">
                               Customer-facing line title
-                              <input value={line.label} onChange={(e) => updateLine(line.id, { label: e.target.value })} className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]" />
+                              <input value={line.label} onChange={(e) => updateLine(line.id, { label: e.target.value })} className="w-full min-w-0 max-w-full rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]" />
                             </label>
                             <label className="grid gap-2 text-sm font-bold text-slate-700">
                               Description
-                              <input value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]" />
+                              <input value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} className="w-full min-w-0 max-w-full rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]" />
                             </label>
                           </div>
                           <div className="mt-3 grid gap-3 md:grid-cols-4">
@@ -1489,8 +1516,8 @@ export default function FamilyPaymentBreakdownBuilder({
                   </div>
                 </div>
 
-                <div className="grid gap-3 md:grid-cols-3">
-                  <label className={`grid gap-2 rounded-3xl border p-4 text-sm font-bold text-slate-700 ${referralCreditNeedsAttention ? "border-amber-300 bg-amber-50" : "border-[#eadfc8] bg-white"}`}>
+                <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-3">
+                  <label className={`grid min-w-0 gap-2 rounded-3xl border p-4 text-sm font-bold text-slate-700 ${referralCreditNeedsAttention ? "border-amber-300 bg-amber-50" : "border-[#eadfc8] bg-white"}`}>
                     Discount / credit
                     <input
                       value={discountCredit}
@@ -1511,7 +1538,7 @@ export default function FamilyPaymentBreakdownBuilder({
                       </span>
                     )}
                   </label>
-                  <label className="grid gap-2 rounded-3xl border border-[#eadfc8] bg-white p-4 text-sm font-bold text-slate-700">
+                  <label className="grid min-w-0 gap-2 rounded-3xl border border-[#eadfc8] bg-white p-4 text-sm font-bold text-slate-700">
                     Discount / credit type
                     <select
                       value={discountKind}
@@ -1521,7 +1548,7 @@ export default function FamilyPaymentBreakdownBuilder({
                         setDiscountKind(nextKind);
                         if (nextKind === "none") setDiscountCredit("0");
                       }}
-                      className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]"
+                      className="w-full min-w-0 max-w-full rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm font-bold text-[#075c58] outline-none focus:border-[#075c58]"
                     >
                       {FAMILY_DISCOUNT_KIND_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -1529,7 +1556,7 @@ export default function FamilyPaymentBreakdownBuilder({
                     </select>
                     <span className="text-xs font-semibold leading-5 text-slate-500">Choose the real reason so Stripe and customer emails use accurate wording.</span>
                   </label>
-                  <label className="grid gap-2 rounded-3xl border border-[#eadfc8] bg-white p-4 text-sm font-bold text-slate-700">
+                  <label className="grid min-w-0 gap-2 rounded-3xl border border-[#eadfc8] bg-white p-4 text-sm font-bold text-slate-700">
                     Possible later/add-on amount
                     <input value={laterAmount} onChange={(e) => { markDirty(); setLaterAmount(e.target.value); }} inputMode="decimal" className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]" />
                   </label>

@@ -53,8 +53,8 @@ function cleanCustomerPaymentSummaryText(value: string) {
     .replace(/draft total/gi, "amount summary")
     .replace(/payment summary/gi, "payment summary")
     .replace(/payment summary/gi, "payment summary")
-    .replace(/Review before sending\.?/gi, "Reviewed by NestHelper.")
-    .replace(/Reviewed before sending\.?/gi, "Reviewed by NestHelper.")
+    .replace(/selected roor\b/gi, "selected rooms")
+    .replace(/\s*Review(?:ed)? before sending\.?/gi, "")
     .trim();
 }
 

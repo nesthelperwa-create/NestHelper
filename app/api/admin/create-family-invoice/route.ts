@@ -136,10 +136,25 @@ function formatRateForInvoice(rate: string, unit: string) {
   })}`;
 }
 
+function cleanCustomerFacingInvoiceText(value: unknown) {
+  return getString(value)
+    .replace(/selected roor\b/gi, "selected rooms")
+    .replace(/Reviewed amount for selected rooms or focused areas such as kitchen, bathroom\(s\), pantry, closet, playroom, laundry area, garage, fridge, oven, or a few rooms\.?/gi, "Reviewed amount for selected rooms or focused areas.")
+    .replace(/\s*Review(?:ed)? before sending\.?/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 function buildLineDescription(line: Record<string, unknown>, servicePeriodLabel = "") {
-  const label = getString(line.label) || "NestHelper family line item";
-  const description = getString(line.description);
-  const note = getString(line.note);
+  const preset = getString(line.preset).toLowerCase();
+  const rawLabel = cleanCustomerFacingInvoiceText(line.label) || "NestHelper family line item";
+  const isSpecificAreaReviewed = preset.startsWith("specific-area-reset-") || rawLabel.toLowerCase().includes("specific area(s) reset") || rawLabel.toLowerCase().includes("specific area reset");
+  const label = isSpecificAreaReviewed && /selected roor/i.test(getString(line.label)) ? "Specific Area(s) Reset reviewed amount" : rawLabel;
+  const rawDescription = cleanCustomerFacingInvoiceText(line.description);
+  const note = cleanCustomerFacingInvoiceText(line.note);
+  const description = isSpecificAreaReviewed
+    ? note || "Reviewed amount for selected rooms or focused areas."
+    : rawDescription;
   const quantity = getString(line.quantity);
   const unit = getString(line.unit) || "flat";
   const rate = getString(line.rate);
@@ -151,7 +166,7 @@ function buildLineDescription(line: Record<string, unknown>, servicePeriodLabel 
     servicePeriodLabel ? `Service period: ${servicePeriodLabel}` : "",
     description ? `Scope: ${description}` : "",
     math,
-    note ? `Note: ${note}` : "",
+    !isSpecificAreaReviewed && note ? `Note: ${note}` : "",
   ]
     .filter(Boolean)
     .join("\n")
