@@ -548,8 +548,9 @@ function getAvailableCustomerCreditLabel(amount: number) {
 }
 
 function getInitialDiscountCredit(item: AdminDoc, saved: Record<string, any>, availableCustomerCredits: CustomerCredit[] = []) {
-  const savedDiscount = getString(saved.discountCredit);
-  if (savedDiscount) return savedDiscount;
+  if (Object.prototype.hasOwnProperty.call(saved, "discountCredit")) {
+    return String(cleanNumber(saved.discountCredit));
+  }
   const referralCredit = getReferralCreditAmount(item);
   const availableCustomerCredit = getAvailableCustomerCreditAmount(availableCustomerCredits);
   const suggestedCredit = referralCredit + availableCustomerCredit;
