@@ -514,6 +514,12 @@ export async function POST(request: Request) {
 
     const session = await stripe.checkout.sessions.create(checkoutParams as any);
 
+    // Snapshot the exact Stripe totals when this checkout session is created.
+    // These values are intentionally saved separately from the editable estimate builder
+    // so Admin can always show what the current customer checkout was created for.
+    const checkoutAmountSubtotalCents = Math.max(0, Number(session.amount_subtotal ?? 0));
+    const checkoutAmountTotalCents = Math.max(0, Number(session.amount_total ?? checkoutAmountSubtotalCents));
+    const checkoutTaxAmountCents = Math.max(0, Number(session.total_details?.amount_tax ?? 0));
     const checkoutUrl = session.url || "";
     const replyToEmail = isLaundryRescue ? emailAliases.laundry : isCommercialReset ? emailAliases.commercial : emailAliases.billing;
     const servicePrice = isLaundryRescue
@@ -602,6 +608,14 @@ export async function POST(request: Request) {
       checkoutDiscountAmount: savedDiscountCredit > 0 ? Number(savedDiscountCredit.toFixed(2)) : 0,
       checkoutDiscountType: savedDiscountCredit > 0 ? savedDiscountKind : "none",
       checkoutDiscountLabel: savedDiscountCredit > 0 ? savedDiscountLabel : "",
+      checkoutAmountSubtotal: Number((checkoutAmountSubtotalCents / 100).toFixed(2)),
+      checkoutAmountSubtotalCents,
+      checkoutTaxAmount: Number((checkoutTaxAmountCents / 100).toFixed(2)),
+      checkoutTaxAmountCents,
+      checkoutAmountTotal: Number((checkoutAmountTotalCents / 100).toFixed(2)),
+      checkoutAmountTotalCents,
+      checkoutAmountSnapshotSessionId: session.id,
+      checkoutAmountSnapshotVersion: 1,
       ...getManualSalesTaxFirestoreFields(manualSalesTax, manualSalesTaxRateId),
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: decoded.email || "admin",
@@ -644,6 +658,19 @@ export async function POST(request: Request) {
       includedQuoteBreakdown: Boolean(isCommercialReset && useCustomInitial && shouldIncludeQuoteBreakdown && savedCommercialBreakdownText),
       includedFamilyBreakdown: Boolean(!isCommercialReset && shouldIncludeFamilyBreakdown && customerSafeFamilyBreakdownText),
       reservedCustomerCredit,
+      checkoutSnapshot: {
+        amountSubtotal: Number((checkoutAmountSubtotalCents / 100).toFixed(2)),
+        amountSubtotalCents: checkoutAmountSubtotalCents,
+        taxAmount: Number((checkoutTaxAmountCents / 100).toFixed(2)),
+        taxAmountCents: checkoutTaxAmountCents,
+        amountTotal: Number((checkoutAmountTotalCents / 100).toFixed(2)),
+        amountTotalCents: checkoutAmountTotalCents,
+        serviceId,
+        serviceTitle,
+        discountAmount: savedDiscountCredit > 0 ? Number(savedDiscountCredit.toFixed(2)) : 0,
+        discountLabel: savedDiscountCredit > 0 ? savedDiscountLabel : "",
+        createdAtIso: new Date(session.created * 1000).toISOString(),
+      },
       manualSalesTaxEnabled: manualSalesTax.enabled,
       manualSalesTaxRate: manualSalesTax.rate,
     });

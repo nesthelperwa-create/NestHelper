@@ -4759,6 +4759,12 @@ export default function AdminTable({
         familyInvoiceEmailSent: data.emailSent,
         familyInvoiceEmailWarning: data.emailWarning,
         familyInvoiceDeliveryMethod: data.deliveryMethod,
+        familyInvoiceAmountDue: data.amountDueCents ?? prev.familyInvoiceAmountDue,
+        familyInvoiceServiceId: data.serviceId ?? prev.familyInvoiceServiceId,
+        familyInvoiceServiceTitle: data.serviceTitle ?? prev.familyInvoiceServiceTitle,
+        familyInvoiceDiscountAmount: data.discountAmount ?? prev.familyInvoiceDiscountAmount,
+        familyInvoiceDiscountLabel: data.discountLabel ?? prev.familyInvoiceDiscountLabel,
+        familyInvoiceCreatedAt: data.createdAtIso ?? prev.familyInvoiceCreatedAt,
         familyInvoiceServicePeriodLabel: data.servicePeriodLabel || prev.familyInvoiceServicePeriodLabel,
         familyInvoiceSentAt: sendEmail && data.emailSent ? new Date().toISOString() : prev.familyInvoiceSentAt,
       } : prev);
@@ -4834,6 +4840,18 @@ export default function AdminTable({
         paymentStatus: selected.service === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent",
         checkoutIncludedQuoteBreakdown: data.includedQuoteBreakdown ?? prev.checkoutIncludedQuoteBreakdown,
         checkoutIncludedFamilyBreakdown: data.includedFamilyBreakdown ?? prev.checkoutIncludedFamilyBreakdown,
+        checkoutAmountSubtotal: data.checkoutSnapshot?.amountSubtotal ?? prev.checkoutAmountSubtotal,
+        checkoutAmountSubtotalCents: data.checkoutSnapshot?.amountSubtotalCents ?? prev.checkoutAmountSubtotalCents,
+        checkoutTaxAmount: data.checkoutSnapshot?.taxAmount ?? prev.checkoutTaxAmount,
+        checkoutTaxAmountCents: data.checkoutSnapshot?.taxAmountCents ?? prev.checkoutTaxAmountCents,
+        checkoutAmountTotal: data.checkoutSnapshot?.amountTotal ?? prev.checkoutAmountTotal,
+        checkoutAmountTotalCents: data.checkoutSnapshot?.amountTotalCents ?? prev.checkoutAmountTotalCents,
+        checkoutServiceId: data.checkoutSnapshot?.serviceId ?? prev.checkoutServiceId,
+        checkoutServiceTitle: data.checkoutSnapshot?.serviceTitle ?? prev.checkoutServiceTitle,
+        checkoutDiscountAmount: data.checkoutSnapshot?.discountAmount ?? prev.checkoutDiscountAmount,
+        checkoutDiscountLabel: data.checkoutSnapshot?.discountLabel ?? prev.checkoutDiscountLabel,
+        checkoutCreatedAt: data.checkoutSnapshot?.createdAtIso ?? prev.checkoutCreatedAt,
+        checkoutEmailSent: data.emailSent ?? prev.checkoutEmailSent,
       } : prev);
       setStatusValue(selected.service === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent");
       const commercialBreakdownNotice = selected.service === "commercial-reset" && useCustomInitial && sendEmail
@@ -5104,6 +5122,35 @@ export default function AdminTable({
   const selectedAvailableCustomerCredits = getAvailableCustomerCreditsForRequest(selected, customerCredits);
   const selectedAvailableCustomerCreditTotal = getAvailableCustomerCreditTotal(selectedAvailableCustomerCredits);
   const selectedOutgoingReferralHistory = getOutgoingReferralHistory(selected);
+  const selectedCheckoutSubtotal = selected
+    ? toNumber(selected.checkoutAmountSubtotalCents) > 0
+      ? centsToDollars(selected.checkoutAmountSubtotalCents)
+      : toNumber(selected.checkoutAmountSubtotal)
+    : 0;
+  const selectedCheckoutTaxAmount = selected
+    ? toNumber(selected.checkoutTaxAmountCents) > 0
+      ? centsToDollars(selected.checkoutTaxAmountCents)
+      : toNumber(selected.checkoutTaxAmount)
+    : 0;
+  const selectedCheckoutTotal = selected
+    ? toNumber(selected.checkoutAmountTotalCents) > 0
+      ? centsToDollars(selected.checkoutAmountTotalCents)
+      : toNumber(selected.checkoutAmountTotal)
+    : 0;
+  const selectedCheckoutLegacyAmount = selectedCheckoutTotal <= 0 && selected
+    ? selected.service === "laundry-rescue"
+      ? toNumber(selected.laundryDepositExpectedAmountCents) > 0
+        ? centsToDollars(selected.laundryDepositExpectedAmountCents)
+        : toNumber(selected.laundryDepositExpectedAmount)
+      : toNumber(selected.customInitialAmountCents) > 0
+        ? centsToDollars(selected.customInitialAmountCents)
+        : toNumber(selected.customInitialAmount)
+    : 0;
+  const selectedCheckoutServiceTitle = selected
+    ? String(selected.checkoutServiceTitle || selected.customInitialTitle || getAdminDisplayServiceLook(selected).label || "NestHelper service")
+    : "";
+  const selectedCheckoutDiscountAmount = toNumber(selected?.checkoutDiscountAmount);
+  const selectedCheckoutDiscountLabel = String(selected?.checkoutDiscountLabel || "Discount / credit");
   const anyActionBusy = checkoutBusy || commercialInvoiceBusy || commercialQuoteEmailBusy || familyInvoiceBusy || statusBusy || laundryFinalBusy || additionalPaymentBusy || commercialQuoteBusy || referralBusy || applicationOnboardingBusy || requestNotesBusy || repeatLaundryBusy || followUpBusy || applicantEmailBusy || Boolean(busyDocumentPath);
 
   return (
@@ -6594,6 +6641,26 @@ export default function AdminTable({
                       <div className="mt-4 rounded-2xl border border-cyan-100 bg-cyan-50/50 p-4">
                         <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b98a2f]">{selected.service === "laundry-rescue" ? "Current laundry deposit checkout" : "Current family invoice"}</p>
                         {selected.familyInvoiceEmailWarning && <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">{selected.familyInvoiceEmailWarning}</p>}
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                          <div className="rounded-2xl bg-[#fbf6ea] px-3 py-3">
+                            <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#b98a2f]">Amount sent</p>
+                            <p className="mt-1 text-lg font-black text-[#075c58]">{toNumber(selected.familyInvoiceAmountDue) > 0 ? formatMoney(centsToDollars(selected.familyInvoiceAmountDue)) : "Not saved"}</p>
+                          </div>
+                          <div className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#eadfc8]">
+                            <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Service</p>
+                            <p className="mt-1 text-sm font-black leading-5 text-[#075c58]">{String(selected.familyInvoiceServiceTitle || selected.checkoutServiceTitle || getAdminDisplayServiceLook(selected).label)}</p>
+                          </div>
+                          <div className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#eadfc8]">
+                            <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Discount / credit</p>
+                            <p className="mt-1 text-sm font-black leading-5 text-slate-700">{toNumber(selected.familyInvoiceDiscountAmount) > 0 ? `-${formatMoney(toNumber(selected.familyInvoiceDiscountAmount))}` : "None"}</p>
+                            {toNumber(selected.familyInvoiceDiscountAmount) > 0 && <p className="mt-1 text-[11px] font-semibold leading-4 text-slate-500">{String(selected.familyInvoiceDiscountLabel || "Discount / credit")}</p>}
+                          </div>
+                          <div className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#eadfc8]">
+                            <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Created</p>
+                            <p className="mt-1 text-xs font-bold leading-5 text-slate-700">{formatDate(selected.familyInvoiceCreatedAt)}</p>
+                            <p className="mt-1 text-[11px] font-semibold leading-4 text-slate-500">{selected.familyInvoiceEmailSent ? "NestHelper email sent" : "Invoice created; email send not confirmed"}</p>
+                          </div>
+                        </div>
                         {selected.familyInvoiceServicePeriodLabel && <p className="mt-2 text-xs font-bold text-slate-600">Service period: {selected.familyInvoiceServicePeriodLabel}</p>}
                         {selected.familyInvoiceUrl && <p className="mt-2 break-all text-sm text-[#075c58]">{selected.familyInvoiceUrl}</p>}
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -6916,6 +6983,46 @@ export default function AdminTable({
                   <div className="mt-4 rounded-2xl border border-[#eadfc8] bg-white p-4">
                     <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b98a2f]">Current customer checkout link</p>
                     <p className="mt-1 text-xs font-bold leading-5 text-slate-600">Send the NestHelper customer checkout link when possible. It opens Stripe securely and can refresh the Stripe checkout session if it expires.</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="rounded-2xl bg-[#fbf6ea] px-3 py-3">
+                        <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#b98a2f]">Amount sent</p>
+                        <p className="mt-1 text-lg font-black text-[#075c58]">
+                          {selectedCheckoutTotal > 0
+                            ? formatMoney(selectedCheckoutTotal)
+                            : selectedCheckoutLegacyAmount > 0
+                              ? formatMoney(selectedCheckoutLegacyAmount)
+                              : "Not saved"}
+                        </p>
+                        {selectedCheckoutTotal <= 0 && selectedCheckoutLegacyAmount > 0 && (
+                          <p className="mt-1 text-[11px] font-semibold leading-4 text-slate-500">Older checkout: saved pre-tax/custom amount.</p>
+                        )}
+                      </div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-3">
+                        <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Service</p>
+                        <p className="mt-1 text-sm font-black leading-5 text-[#075c58]">{selectedCheckoutServiceTitle}</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-3">
+                        <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Discount / credit</p>
+                        <p className="mt-1 text-sm font-black leading-5 text-slate-700">
+                          {selectedCheckoutDiscountAmount > 0 ? `-${formatMoney(selectedCheckoutDiscountAmount)}` : "None"}
+                        </p>
+                        {selectedCheckoutDiscountAmount > 0 && <p className="mt-1 text-[11px] font-semibold leading-4 text-slate-500">{selectedCheckoutDiscountLabel}</p>}
+                      </div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-3">
+                        <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-500">Created</p>
+                        <p className="mt-1 text-xs font-bold leading-5 text-slate-700">{formatDate(selected.checkoutCreatedAt)}</p>
+                        <p className="mt-1 text-[11px] font-semibold leading-4 text-slate-500">{selected.checkoutEmailSent ? "NestHelper email sent" : "Link created; email send not confirmed"}</p>
+                      </div>
+                    </div>
+                    {selectedCheckoutTotal > 0 && (selectedCheckoutSubtotal > 0 || selectedCheckoutTaxAmount > 0) && (
+                      <p className="mt-2 text-xs font-semibold leading-5 text-slate-500">
+                        Checkout snapshot: {formatMoney(selectedCheckoutSubtotal || selectedCheckoutTotal)} before tax
+                        {selectedCheckoutTaxAmount > 0 ? ` + ${formatMoney(selectedCheckoutTaxAmount)} sales tax` : ""}.
+                      </p>
+                    )}
+                    {selectedCheckoutTotal <= 0 && selectedCheckoutLegacyAmount <= 0 && (
+                      <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-800">This older checkout was created before exact checkout totals were saved. New checkout links will keep an amount snapshot automatically.</p>
+                    )}
                     <p className="mt-2 break-all text-sm text-[#075c58]">{selected.checkoutUrl}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a href={selected.checkoutUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[#075c58] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#064b48]">Open customer checkout link</a>
