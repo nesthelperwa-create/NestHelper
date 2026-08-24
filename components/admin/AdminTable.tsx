@@ -319,8 +319,8 @@ const DEFAULT_SERVICE_LOOK = {
   dot: "bg-white ring-2 ring-slate-100",
 };
 
-function getServiceKey(item: AdminDoc | null | undefined) {
-  const raw = String(item?.service || item?.selectedServiceTitle || item?.packageType || item?.requestType || "").toLowerCase();
+function getServiceKeyFromRaw(rawValue: unknown) {
+  const raw = String(rawValue || "").toLowerCase();
   if (raw.includes("commercial")) return "commercial-reset";
   if (raw.includes("whole-home-reset") || raw.includes("whole home cleaning") || raw.includes("whole home reset") || raw.includes("entire home")) return "whole-home-reset";
   if (raw.includes("family-reset") || raw.includes("family reset") || raw.includes("parent reset plan") || raw.includes("parent-reset") || raw.includes("parent reset") || raw.includes("helper-block") || raw.includes("helper block") || raw.includes("2-hour") || raw.includes("3-hour") || raw.includes("4-hour")) return "family-reset-3hr";
@@ -332,8 +332,37 @@ function getServiceKey(item: AdminDoc | null | undefined) {
   return "";
 }
 
+function getServiceKey(item: AdminDoc | null | undefined) {
+  return getServiceKeyFromRaw(item?.service || item?.selectedServiceTitle || item?.packageType || item?.requestType || "");
+}
+
+function getAdminDisplayServiceKey(item: AdminDoc | null | undefined) {
+  if (!item) return "";
+  const breakdown = item.familyPaymentBreakdown && typeof item.familyPaymentBreakdown === "object"
+    ? (item.familyPaymentBreakdown as Record<string, unknown>)
+    : {};
+  const approvedRaw = [
+    item.familyInvoiceServiceId,
+    item.familyInvoiceServiceTitle,
+    item.checkoutServiceId,
+    item.checkoutServiceTitle,
+    breakdown.checkoutServiceId,
+    breakdown.checkoutServiceLabel,
+    breakdown.serviceLabel,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return getServiceKeyFromRaw(approvedRaw) || getServiceKey(item);
+}
+
 function getServiceLook(item: AdminDoc | null | undefined) {
   const key = getServiceKey(item);
+  return key ? SERVICE_LOOKS[key] || DEFAULT_SERVICE_LOOK : DEFAULT_SERVICE_LOOK;
+}
+
+function getAdminDisplayServiceLook(item: AdminDoc | null | undefined) {
+  const key = getAdminDisplayServiceKey(item);
   return key ? SERVICE_LOOKS[key] || DEFAULT_SERVICE_LOOK : DEFAULT_SERVICE_LOOK;
 }
 
@@ -671,7 +700,7 @@ hello@nesthelperwa.com
 }
 
 function getCompactServicePillLabel(item: AdminDoc) {
-  const key = getServiceKey(item);
+  const key = getAdminDisplayServiceKey(item);
   if (key === "family-reset-3hr") return "Parent Reset";
   if (key === "whole-home-reset") return "Whole Home";
   if (key === "specific-area-reset") return "Area Reset";
@@ -683,7 +712,7 @@ function getCompactServicePillLabel(item: AdminDoc) {
 }
 
 function ServicePill({ item }: { item: AdminDoc }) {
-  const look = getServiceLook(item);
+  const look = getAdminDisplayServiceLook(item);
   const label = getCompactServicePillLabel(item);
   return (
     <span
@@ -697,7 +726,7 @@ function ServicePill({ item }: { item: AdminDoc }) {
 }
 
 function ModalServiceBadge({ item }: { item: AdminDoc }) {
-  const look = getServiceLook(item);
+  const look = getAdminDisplayServiceLook(item);
   const compactLabel = getCompactServicePillLabel(item);
   const fullLabel = look.label;
   return (
@@ -738,6 +767,16 @@ function getRequestOriginBadges(item: AdminDoc) {
       label: "Recurring",
       title: "Created as part of a recurring service plan.",
       className: "border-purple-200 bg-purple-50 text-purple-800",
+    });
+  }
+
+  const originalServiceKey = getServiceKey(item);
+  const approvedServiceKey = getAdminDisplayServiceKey(item);
+  if (originalServiceKey && approvedServiceKey && originalServiceKey !== approvedServiceKey) {
+    badges.push({
+      label: "Service changed",
+      title: `Approved/billed as ${SERVICE_LOOKS[approvedServiceKey]?.label || "a different service"}; the original customer request is still preserved.`,
+      className: "border-amber-200 bg-amber-50 text-amber-900",
     });
   }
 
@@ -3804,7 +3843,7 @@ export default function AdminTable({
 
   const serviceCounts = useMemo(() => {
     return items.reduce<Record<string, number>>((acc, item) => {
-      const key = getServiceKey(item) || "unknown";
+      const key = getAdminDisplayServiceKey(item) || "unknown";
       acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {});
@@ -3849,7 +3888,7 @@ export default function AdminTable({
 
     return items.filter((item) => {
       if (term && !JSON.stringify(item).toLowerCase().includes(term)) return false;
-      if (serviceFilter && getServiceKey(item) !== serviceFilter) return false;
+      if (serviceFilter && getAdminDisplayServiceKey(item) !== serviceFilter) return false;
       if (statusFilter !== "all" && String(item.status || "") !== statusFilter) return false;
       if (collectionName === "serviceRequests" && queueFilter !== "all") {
         if (queueFilter === "active") {
@@ -5369,7 +5408,7 @@ export default function AdminTable({
 
       <div className="grid gap-3 md:hidden">
         {pagedItems.map((item) => (
-          <div key={`mobile-${item.id}`} className={`rounded-3xl border border-[#eadfc8] p-4 shadow-sm ${getServiceLook(item).row}`}>
+          <div key={`mobile-${item.id}`} className={`rounded-3xl border border-[#eadfc8] p-4 shadow-sm ${getAdminDisplayServiceLook(item).row}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
                 <div className="min-w-0">
@@ -5442,7 +5481,7 @@ export default function AdminTable({
             </thead>
             <tbody className="divide-y divide-[#f0e7d7]">
               {pagedItems.map((item) => (
-                <tr key={item.id} className={`transition-colors ${getServiceLook(item).row}`}>
+                <tr key={item.id} className={`transition-colors ${getAdminDisplayServiceLook(item).row}`}>
                   <td className="px-4 py-4">
                     <div className="flex flex-col items-start gap-2">
                       <StatusBadge status={item.status} />
@@ -5462,7 +5501,7 @@ export default function AdminTable({
                         onChange={async (e) => {
                           const next = e.target.value;
                           setStatusBusy(true);
-                          setActiveAction(`Updating ${getServiceLook(item).label} status to ${next}...`);
+                          setActiveAction(`Updating ${getAdminDisplayServiceLook(item).label} status to ${next}...`);
                           setStatusMessage("");
                           setStatusWarning("");
                           setStatusError("");
