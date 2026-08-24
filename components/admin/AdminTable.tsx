@@ -356,6 +356,26 @@ function getAdminDisplayServiceKey(item: AdminDoc | null | undefined) {
   return getServiceKeyFromRaw(approvedRaw) || getServiceKey(item);
 }
 
+function getApprovedCheckoutServiceKey(item: AdminDoc | null | undefined) {
+  if (!item) return "";
+  const breakdown = item.familyPaymentBreakdown && typeof item.familyPaymentBreakdown === "object"
+    ? (item.familyPaymentBreakdown as Record<string, unknown>)
+    : {};
+  const checkoutRaw = [
+    breakdown.checkoutServiceId,
+    breakdown.checkoutServiceLabel,
+    breakdown.serviceLabel,
+    item.checkoutServiceId,
+    item.checkoutServiceTitle,
+    item.familyInvoiceServiceId,
+    item.familyInvoiceServiceTitle,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return getServiceKeyFromRaw(checkoutRaw) || getServiceKey(item);
+}
+
 function getServiceLook(item: AdminDoc | null | undefined) {
   const key = getServiceKey(item);
   return key ? SERVICE_LOOKS[key] || DEFAULT_SERVICE_LOOK : DEFAULT_SERVICE_LOOK;
@@ -3590,6 +3610,9 @@ export default function AdminTable({
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutSnapshotBusy, setCheckoutSnapshotBusy] = useState(false);
+  const [checkoutSnapshotMessage, setCheckoutSnapshotMessage] = useState("");
+  const [checkoutSnapshotError, setCheckoutSnapshotError] = useState("");
   const [includeCommercialQuoteBreakdown, setIncludeCommercialQuoteBreakdown] = useState(true);
   const [includeFamilyPaymentBreakdown, setIncludeFamilyPaymentBreakdown] = useState(true);
   const [commercialInvoiceBusy, setCommercialInvoiceBusy] = useState(false);
@@ -3720,12 +3743,14 @@ export default function AdminTable({
   }, [collectionName, enablePaymentActions]);
   useEffect(() => {
     const nextStatus = selected?.status || "New";
-    const nextServiceKey = selected ? getServiceKey(selected) : "";
+    const nextServiceKey = selected ? getApprovedCheckoutServiceKey(selected) : "";
     const nextRequiresReviewedCheckoutAmount = ["whole-home-reset", "specific-area-reset", "move-out-cleaning", "move-prep-home-reset"].includes(nextServiceKey);
     const nextMode = nextRequiresReviewedCheckoutAmount ? "custom" : guessCheckoutMode(selected);
     setCheckoutMode(nextMode);
     setCheckoutMessage("");
     setCheckoutError("");
+    setCheckoutSnapshotMessage("");
+    setCheckoutSnapshotError("");
     setCommercialInvoiceMessage("");
     setCommercialInvoiceError("");
     setCommercialQuoteEmailMessage("");
@@ -4793,6 +4818,7 @@ export default function AdminTable({
   async function createPaymentLink(sendEmail: boolean) {
     if (!selected) return;
     const useCustomInitial = checkoutMode === "custom";
+    const checkoutServiceKey = getApprovedCheckoutServiceKey(selected);
     setCheckoutBusy(true);
     setActiveAction(sendEmail ? "Creating and emailing smart checkout link..." : "Creating smart checkout link only...");
     setCheckoutMessage("");
@@ -4817,11 +4843,11 @@ export default function AdminTable({
           customAmount: useCustomInitial ? toNumber(customInitialAmount) : undefined,
           customTitle: useCustomInitial ? customInitialTitle : undefined,
           customNote: useCustomInitial ? customInitialNote : undefined,
-          includeQuoteBreakdown: selected.service === "commercial-reset" && useCustomInitial ? includeCommercialQuoteBreakdown : undefined,
-          includeFamilyBreakdown: selected.service !== "commercial-reset" ? includeFamilyPaymentBreakdown : undefined,
-          manualSalesTax: selected.service === "laundry-rescue" ? laundryManualSalesTax : undefined,
-          manualSalesTaxRate: selected.service === "laundry-rescue" ? laundryManualSalesTaxRate : undefined,
-          manualSalesTaxLookupZip: selected.service === "laundry-rescue" ? laundryTaxLookupZip : undefined,
+          includeQuoteBreakdown: checkoutServiceKey === "commercial-reset" && useCustomInitial ? includeCommercialQuoteBreakdown : undefined,
+          includeFamilyBreakdown: checkoutServiceKey !== "commercial-reset" ? includeFamilyPaymentBreakdown : undefined,
+          manualSalesTax: checkoutServiceKey === "laundry-rescue" ? laundryManualSalesTax : undefined,
+          manualSalesTaxRate: checkoutServiceKey === "laundry-rescue" ? laundryManualSalesTaxRate : undefined,
+          manualSalesTaxLookupZip: checkoutServiceKey === "laundry-rescue" ? laundryTaxLookupZip : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -4836,8 +4862,8 @@ export default function AdminTable({
         smartCheckoutUrl: data.smartCheckoutUrl || data.url,
         stripeCheckoutUrl: data.stripeCheckoutUrl || prev.stripeCheckoutUrl,
         checkoutSessionId: data.sessionId,
-        status: selected.service === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent",
-        paymentStatus: selected.service === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent",
+        status: checkoutServiceKey === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent",
+        paymentStatus: checkoutServiceKey === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent",
         checkoutIncludedQuoteBreakdown: data.includedQuoteBreakdown ?? prev.checkoutIncludedQuoteBreakdown,
         checkoutIncludedFamilyBreakdown: data.includedFamilyBreakdown ?? prev.checkoutIncludedFamilyBreakdown,
         checkoutAmountSubtotal: data.checkoutSnapshot?.amountSubtotal ?? prev.checkoutAmountSubtotal,
@@ -4853,22 +4879,22 @@ export default function AdminTable({
         checkoutCreatedAt: data.checkoutSnapshot?.createdAtIso ?? prev.checkoutCreatedAt,
         checkoutEmailSent: data.emailSent ?? prev.checkoutEmailSent,
       } : prev);
-      setStatusValue(selected.service === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent");
-      const commercialBreakdownNotice = selected.service === "commercial-reset" && useCustomInitial && sendEmail
+      setStatusValue(checkoutServiceKey === "laundry-rescue" ? "Deposit Checkout Sent" : "Checkout Sent");
+      const commercialBreakdownNotice = checkoutServiceKey === "commercial-reset" && useCustomInitial && sendEmail
         ? data.includedQuoteBreakdown
           ? " Saved quote summary was included in the customer email."
           : includeCommercialQuoteBreakdown
             ? " No saved commercial quote summary was found, so the email only includes the payment link and notes. Save the quote builder draft first if you want the breakdown included."
             : " Quote summary was not included because the checkbox was off."
         : "";
-      const familyBreakdownNotice = selected.service !== "commercial-reset" && sendEmail
+      const familyBreakdownNotice = checkoutServiceKey !== "commercial-reset" && sendEmail
         ? data.includedFamilyBreakdown
           ? " Saved customer payment summary was included in the customer email."
           : includeFamilyPaymentBreakdown
             ? " No saved customer payment summary was found, so the email only includes the payment link and notes. Save the Draft Estimate Builder first if you want it included."
             : " Customer payment summary was not included because the checkbox was off."
         : "";
-      const laundryDepositNotice = selected.service === "laundry-rescue"
+      const laundryDepositNotice = checkoutServiceKey === "laundry-rescue"
         ? laundryManualSalesTax && laundryTaxRateNumber > 0 ? ` Stripe checkout will add manual WA sales tax at ${laundryManualSalesTaxRate}% to the non-refundable intro minimum and ask the customer to choose auto-charge or a final payment link before delivery for the final laundry balance.` : " Stripe checkout will collect the non-refundable intro minimum without sales tax. If sales tax is missed here, the final-balance tool can add a one-time tax catch-up when manual tax is turned on."
         : "";
       setCheckoutMessage(data.emailError || (data.emailSent ? `Smart checkout link created and emailed to the customer.${commercialBreakdownNotice}${familyBreakdownNotice}${laundryDepositNotice}` : `Smart checkout link created. Copy it and send it manually.${commercialBreakdownNotice}${familyBreakdownNotice}${laundryDepositNotice}`));
@@ -4876,6 +4902,59 @@ export default function AdminTable({
       setCheckoutError(error instanceof Error ? error.message : "Unable to create smart checkout link.");
     } finally {
       setCheckoutBusy(false);
+      setActiveAction("");
+    }
+  }
+
+  async function recoverCheckoutSnapshot() {
+    if (!selected) return;
+    if (!selected.checkoutSessionId) {
+      setCheckoutSnapshotError("This older checkout does not have a saved Stripe session ID to recover.");
+      return;
+    }
+
+    setCheckoutSnapshotBusy(true);
+    setActiveAction("Recovering checkout amount from Stripe...");
+    setCheckoutSnapshotMessage("");
+    setCheckoutSnapshotError("");
+
+    try {
+      const token = await firebaseAuth.currentUser?.getIdToken();
+      if (!token) throw new Error("Admin session expired. Please sign in again.");
+
+      const res = await fetch("/api/admin/recover-checkout-snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ requestId: selected.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Unable to recover the checkout amount from Stripe.");
+      }
+
+      const snapshot = data.checkoutSnapshot || {};
+      const updates: Partial<AdminDoc> = {
+        checkoutAmountSubtotal: snapshot.amountSubtotal,
+        checkoutAmountSubtotalCents: snapshot.amountSubtotalCents,
+        checkoutTaxAmount: snapshot.taxAmount,
+        checkoutTaxAmountCents: snapshot.taxAmountCents,
+        checkoutAmountTotal: snapshot.amountTotal,
+        checkoutAmountTotalCents: snapshot.amountTotalCents,
+        checkoutServiceId: snapshot.serviceId,
+        checkoutServiceTitle: snapshot.serviceTitle,
+        checkoutDiscountAmount: snapshot.discountAmount,
+        checkoutDiscountLabel: snapshot.discountLabel,
+        checkoutAmountSnapshotSessionId: snapshot.sessionId,
+        checkoutAmountSnapshotVersion: 1,
+      };
+
+      setSelected((prev) => prev ? { ...prev, ...updates } : prev);
+      setItems((prev) => prev.map((item) => item.id === selected.id ? { ...item, ...updates } : item));
+      setCheckoutSnapshotMessage(`Recovered ${formatMoney(toNumber(snapshot.amountTotal))} from the saved Stripe checkout session.`);
+    } catch (error) {
+      setCheckoutSnapshotError(error instanceof Error ? error.message : "Unable to recover the checkout amount from Stripe.");
+    } finally {
+      setCheckoutSnapshotBusy(false);
       setActiveAction("");
     }
   }
@@ -5108,7 +5187,7 @@ export default function AdminTable({
   );
   const showLaundryFinalBalance = showPaymentActions && selected?.service === "laundry-rescue";
   const selectedIsCommercial = isCommercialRequest(selected);
-  const selectedServiceKey = selected ? getServiceKey(selected) : "";
+  const selectedServiceKey = selected ? getApprovedCheckoutServiceKey(selected) : "";
   const selectedRequiresReviewedCheckoutAmount = ["whole-home-reset", "specific-area-reset", "move-out-cleaning", "move-prep-home-reset"].includes(selectedServiceKey);
   const isCustomCheckoutMode = checkoutMode === "custom";
   const hasSavedCommercialQuoteBreakdown = Boolean(selected?.commercialQuoteBreakdown?.customerBreakdownText);
@@ -5138,7 +5217,7 @@ export default function AdminTable({
       : toNumber(selected.checkoutAmountTotal)
     : 0;
   const selectedCheckoutLegacyAmount = selectedCheckoutTotal <= 0 && selected
-    ? selected.service === "laundry-rescue"
+    ? selectedServiceKey === "laundry-rescue"
       ? toNumber(selected.laundryDepositExpectedAmountCents) > 0
         ? centsToDollars(selected.laundryDepositExpectedAmountCents)
         : toNumber(selected.laundryDepositExpectedAmount)
@@ -5151,7 +5230,7 @@ export default function AdminTable({
     : "";
   const selectedCheckoutDiscountAmount = toNumber(selected?.checkoutDiscountAmount);
   const selectedCheckoutDiscountLabel = String(selected?.checkoutDiscountLabel || "Discount / credit");
-  const anyActionBusy = checkoutBusy || commercialInvoiceBusy || commercialQuoteEmailBusy || familyInvoiceBusy || statusBusy || laundryFinalBusy || additionalPaymentBusy || commercialQuoteBusy || referralBusy || applicationOnboardingBusy || requestNotesBusy || repeatLaundryBusy || followUpBusy || applicantEmailBusy || Boolean(busyDocumentPath);
+  const anyActionBusy = checkoutBusy || checkoutSnapshotBusy || commercialInvoiceBusy || commercialQuoteEmailBusy || familyInvoiceBusy || statusBusy || laundryFinalBusy || additionalPaymentBusy || commercialQuoteBusy || referralBusy || applicationOnboardingBusy || requestNotesBusy || repeatLaundryBusy || followUpBusy || applicantEmailBusy || Boolean(busyDocumentPath);
 
   return (
     <section className="space-y-5">
@@ -6687,13 +6766,13 @@ export default function AdminTable({
                     <div className="rounded-2xl bg-[#fbf6ea] px-4 py-3 text-xs font-bold leading-5 text-slate-700 lg:max-w-sm">
                       {selectedIsCommercial
                         ? "Commercial smart checkout uses the custom first-payment amount below. Use the invoice option for formal itemized records."
-                        : selected.service === "laundry-rescue"
+                        : selectedServiceKey === "laundry-rescue"
                           ? "Laundry Rescue smart checkout uses the standard $59 intro minimum by default. Use Advanced only if you intentionally approved a different deposit amount."
                           : "Smart checkout uses the standard package price unless you choose a custom reviewed amount. Invoices use the saved customer payment summary instead."}
                     </div>
                   </div>
 
-                  {!selectedIsCommercial && selected.service !== "laundry-rescue" && (
+                  {!selectedIsCommercial && selectedServiceKey !== "laundry-rescue" && (
                     <div className="mt-4 grid gap-2 sm:max-w-sm">
                       <label className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Smart checkout amount</label>
                       <select
@@ -6707,7 +6786,7 @@ export default function AdminTable({
                     </div>
                   )}
 
-                  {!selectedIsCommercial && selected.service === "laundry-rescue" && (
+                  {!selectedIsCommercial && selectedServiceKey === "laundry-rescue" && (
                     <div className="mt-4 rounded-3xl border border-[#eadfc8] bg-[#fbf6ea] p-4">
                       <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b98a2f]">Laundry smart checkout amount</p>
                       <h5 className="mt-1 text-base font-black text-[#075c58]">
@@ -6747,12 +6826,12 @@ export default function AdminTable({
                   {isCustomCheckoutMode && (
                     <div className="mt-4 rounded-3xl border border-[#eadfc8] bg-[#fbf6ea] p-4">
                       <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b98a2f]">{selectedIsCommercial ? "Smart first-payment checkout" : selected.service === "laundry-rescue" ? "Advanced custom laundry deposit" : selectedRequiresReviewedCheckoutAmount ? "Reviewed smart checkout" : "Custom smart checkout"}</p>
-                        <h5 className="mt-1 text-base font-black text-[#075c58]">{selectedIsCommercial ? "Amount the customer pays before scheduling" : selected.service === "laundry-rescue" ? "Custom deposit amount" : selectedRequiresReviewedCheckoutAmount ? "Reviewed/custom starting amount" : "Reviewed custom starting amount"}</h5>
+                        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b98a2f]">{selectedIsCommercial ? "Smart first-payment checkout" : selectedServiceKey === "laundry-rescue" ? "Advanced custom laundry deposit" : selectedRequiresReviewedCheckoutAmount ? "Reviewed smart checkout" : "Custom smart checkout"}</p>
+                        <h5 className="mt-1 text-base font-black text-[#075c58]">{selectedIsCommercial ? "Amount the customer pays before scheduling" : selectedServiceKey === "laundry-rescue" ? "Custom deposit amount" : selectedRequiresReviewedCheckoutAmount ? "Reviewed/custom starting amount" : "Reviewed custom starting amount"}</h5>
                         <p className="mt-1 text-sm leading-6 text-slate-700">
                           {selectedIsCommercial
                             ? "Use this only when you want a simple checkout link instead of a formal invoice. It should match the approved first-payment amount."
-                            : selected.service === "laundry-rescue"
+                            : selectedServiceKey === "laundry-rescue"
                               ? "Advanced only: use this if you intentionally approved a Laundry Rescue deposit other than the standard $59 intro minimum. Final balance still happens after final dry weight is confirmed."
                               : selectedRequiresReviewedCheckoutAmount
                                 ? "This service depends on the property, condition, scope, photos, pets, and add-ons, so smart checkout uses a reviewed/custom amount instead of a standard package price."
@@ -6761,12 +6840,12 @@ export default function AdminTable({
                       </div>
                       <div className="mt-4 grid gap-3 md:grid-cols-[0.7fr_1.3fr]">
                         <label className="grid gap-2 text-sm font-bold text-slate-700">
-                          {selectedIsCommercial ? "Amount to collect now" : selected.service === "laundry-rescue" ? "Custom deposit amount" : "Amount"}
+                          {selectedIsCommercial ? "Amount to collect now" : selectedServiceKey === "laundry-rescue" ? "Custom deposit amount" : "Amount"}
                           <input
                             value={customInitialAmount}
                             onChange={(e) => setCustomInitialAmount(e.target.value)}
                             inputMode="decimal"
-                            placeholder={selected.service === "laundry-rescue" ? "59" : "199"}
+                            placeholder={selectedServiceKey === "laundry-rescue" ? "59" : "199"}
                             className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]"
                           />
                         </label>
@@ -6775,7 +6854,7 @@ export default function AdminTable({
                           <input
                             value={customInitialTitle}
                             onChange={(e) => setCustomInitialTitle(e.target.value)}
-                            placeholder={getServiceKey(selected) === "laundry-rescue" ? "Laundry Rescue custom deposit" : getServiceKey(selected) === "commercial-reset" ? "Commercial Reset approved quote" : getServiceKey(selected) === "move-out-cleaning" ? "Move-In / Move-Out Cleaning reviewed checkout" : getServiceKey(selected) === "specific-area-reset" ? "Specific Area(s) Reset reviewed checkout" : getServiceKey(selected) === "whole-home-reset" ? "Whole Home Cleaning reviewed checkout" : getServiceKey(selected) === "family-reset-3hr" ? "Parent Reset Plan checkout" : "Custom checkout"}
+                            placeholder={selectedServiceKey === "laundry-rescue" ? "Laundry Rescue custom deposit" : selectedServiceKey === "commercial-reset" ? "Commercial Reset approved quote" : selectedServiceKey === "move-out-cleaning" ? "Move-In / Move-Out Cleaning reviewed checkout" : selectedServiceKey === "specific-area-reset" ? "Specific Area(s) Reset reviewed checkout" : selectedServiceKey === "whole-home-reset" ? "Whole Home Cleaning reviewed checkout" : selectedServiceKey === "family-reset-3hr" ? "Parent Reset Plan checkout" : "Custom checkout"}
                             className="rounded-2xl border border-[#eadfc8] bg-white px-4 py-3 text-sm outline-none focus:border-[#075c58]"
                           />
                         </label>
@@ -6843,7 +6922,7 @@ export default function AdminTable({
                     </div>
                   )}
 
-                  {selected.service === "laundry-rescue" && (
+                  {selectedServiceKey === "laundry-rescue" && (
                     <div className="mt-4 rounded-3xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900">
                       <p className="font-black text-rose-950">Laundry deposit checkout note</p>
                       <p className="mt-1 font-semibold">
@@ -6852,7 +6931,7 @@ export default function AdminTable({
                     </div>
                   )}
 
-                  {selected.service === "laundry-rescue" && (
+                  {selectedServiceKey === "laundry-rescue" && (
                     <div className="mt-4 rounded-3xl border border-[#eadfc8] bg-white px-4 py-3 text-sm leading-6 text-slate-700">
                       <label className="flex items-start gap-3 font-bold text-slate-800">
                         <input
@@ -6960,7 +7039,7 @@ export default function AdminTable({
                         ? <><ActionSpinner /> Creating...</>
                         : selectedIsCommercial
                           ? "Create + email smart first-payment checkout link"
-                          : selected.service === "laundry-rescue"
+                          : selectedServiceKey === "laundry-rescue"
                             ? "Create + email smart intro minimum checkout link"
                             : "Create + email smart checkout link"}
                     </button>
@@ -6972,7 +7051,7 @@ export default function AdminTable({
                     >
                       {selectedIsCommercial
                         ? "Create smart first-payment checkout link only"
-                        : selected.service === "laundry-rescue"
+                        : selectedServiceKey === "laundry-rescue"
                           ? "Create smart intro minimum checkout link only"
                           : "Create smart checkout link only"}
                     </button>
@@ -7021,8 +7100,24 @@ export default function AdminTable({
                       </p>
                     )}
                     {selectedCheckoutTotal <= 0 && selectedCheckoutLegacyAmount <= 0 && (
-                      <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-800">This older checkout was created before exact checkout totals were saved. New checkout links will keep an amount snapshot automatically.</p>
+                      <div className="mt-2 rounded-xl bg-amber-50 px-3 py-3 text-xs font-bold leading-5 text-amber-800">
+                        <p>This older checkout was created before exact checkout totals were saved. New checkout links keep an amount snapshot automatically.</p>
+                        {selected.checkoutSessionId ? (
+                          <button
+                            type="button"
+                            onClick={recoverCheckoutSnapshot}
+                            disabled={checkoutSnapshotBusy}
+                            className="mt-2 rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-black text-amber-900 transition hover:border-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {checkoutSnapshotBusy ? "Recovering from Stripe..." : "Recover amount from Stripe"}
+                          </button>
+                        ) : (
+                          <p className="mt-1 text-[11px] font-semibold">No saved Stripe session ID is available for this older link, so its exact historical amount cannot be recovered automatically.</p>
+                        )}
+                      </div>
                     )}
+                    {checkoutSnapshotMessage && <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold leading-5 text-emerald-800">{checkoutSnapshotMessage}</p>}
+                    {checkoutSnapshotError && <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold leading-5 text-red-700">{checkoutSnapshotError}</p>}
                     <p className="mt-2 break-all text-sm text-[#075c58]">{selected.checkoutUrl}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a href={selected.checkoutUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[#075c58] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#064b48]">Open customer checkout link</a>

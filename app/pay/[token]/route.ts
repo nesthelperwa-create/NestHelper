@@ -44,8 +44,70 @@ function formatServicePeriodLabel(start: unknown, end: unknown) {
   return "";
 }
 
-function getServiceTitle(serviceId: string, data: Record<string, unknown>) {
-  return getString(data.selectedServiceTitle) || services.find((item) => item.id === serviceId)?.title || serviceId || "NestHelper service";
+function resolveCheckoutService(data: Record<string, unknown>) {
+  const requestedServiceId = getString(data.service);
+  const requestedServiceTitle =
+    getString(data.selectedServiceTitle) ||
+    services.find((item) => item.id === requestedServiceId)?.title ||
+    requestedServiceId ||
+    "NestHelper service";
+  const savedFamilyBreakdown = (data.familyPaymentBreakdown || {}) as Record<string, unknown>;
+  const savedCheckoutServiceId = getString(data.checkoutServiceId);
+  const breakdownServiceId = requestedServiceId !== "commercial-reset" ? getString(savedFamilyBreakdown.checkoutServiceId) : "";
+  const serviceId = savedCheckoutServiceId || breakdownServiceId || requestedServiceId;
+  const breakdownServiceTitle =
+    serviceId === breakdownServiceId
+      ? getString(savedFamilyBreakdown.checkoutServiceLabel || savedFamilyBreakdown.serviceLabel)
+      : "";
+  const serviceTitle =
+    getString(data.checkoutServiceTitle) ||
+    breakdownServiceTitle ||
+    (serviceId === requestedServiceId ? requestedServiceTitle : "") ||
+    services.find((item) => item.id === serviceId)?.title ||
+    serviceId ||
+    "NestHelper service";
+
+  return {
+    requestedServiceId,
+    requestedServiceTitle,
+    savedCheckoutServiceId,
+    breakdownServiceId,
+    serviceId,
+    serviceTitle,
+    serviceOverrideApplied: Boolean(requestedServiceId && serviceId && requestedServiceId !== serviceId),
+  };
+}
+
+function getCheckoutSnapshotFields(session: Stripe.Checkout.Session, data: Record<string, unknown>) {
+  const resolved = resolveCheckoutService(data);
+  const sessionServiceId = getString(session.metadata?.serviceId);
+  const sessionServiceTitle = getString(session.metadata?.serviceTitle);
+  const serviceId = sessionServiceId || resolved.serviceId;
+  const serviceTitle =
+    sessionServiceTitle ||
+    (serviceId === resolved.serviceId ? resolved.serviceTitle : "") ||
+    services.find((item) => item.id === serviceId)?.title ||
+    serviceId ||
+    "NestHelper service";
+  const amountSubtotalCents = Math.max(0, Number(session.amount_subtotal ?? 0));
+  const amountTotalCents = Math.max(0, Number(session.amount_total ?? amountSubtotalCents));
+  const taxAmountCents = Math.max(0, Number(session.total_details?.amount_tax ?? 0));
+
+  return {
+    checkoutAmountSubtotal: Number((amountSubtotalCents / 100).toFixed(2)),
+    checkoutAmountSubtotalCents: amountSubtotalCents,
+    checkoutTaxAmount: Number((taxAmountCents / 100).toFixed(2)),
+    checkoutTaxAmountCents: taxAmountCents,
+    checkoutAmountTotal: Number((amountTotalCents / 100).toFixed(2)),
+    checkoutAmountTotalCents: amountTotalCents,
+    checkoutAmountSnapshotSessionId: session.id,
+    checkoutAmountSnapshotVersion: 1,
+    checkoutServiceId: serviceId,
+    checkoutServiceTitle: serviceTitle,
+    checkoutRequestedServiceId: resolved.requestedServiceId,
+    checkoutRequestedServiceTitle: resolved.requestedServiceTitle,
+    checkoutServiceOverrideApplied: Boolean(resolved.requestedServiceId && serviceId && resolved.requestedServiceId !== serviceId),
+  };
 }
 
 function getStripeServiceAddress(data: Record<string, unknown>): Stripe.AddressParam | undefined {
@@ -350,10 +412,10 @@ async function createFreshCheckoutSession({
 }) {
   if (!stripe) throw new Error("Stripe is not configured.");
 
-  const serviceId = getString(data.service);
+  const checkoutService = resolveCheckoutService(data);
+  const { requestedServiceId, requestedServiceTitle, serviceId, serviceTitle } = checkoutService;
   if (!serviceId) throw new Error("This request is missing a service selection.");
 
-  const serviceTitle = getServiceTitle(serviceId, data);
   const isLaundryRescue = serviceId === "laundry-rescue";
   const isCommercialReset = serviceId === "commercial-reset";
   const savedCommercialBreakdown = (data.commercialQuoteBreakdown || {}) as Record<string, unknown>;
@@ -363,7 +425,13 @@ async function createFreshCheckoutSession({
   const customAmountCents = moneyToCents(customAmount);
   const customTitle = getString(data.customInitialTitle) || getDefaultCustomTitle(serviceTitle, isLaundryRescue);
   const customNote = getString(data.customInitialNote);
-  const priceId = !useCustomInitial && !isLaundryRescue ? getString(data.stripePriceId) || getStripePriceId(serviceId, "standard") : "";
+  const savedStripePriceId = getString(data.stripePriceId);
+  const savedPriceMatchesResolvedService = checkoutService.savedCheckoutServiceId
+    ? checkoutService.savedCheckoutServiceId === serviceId
+    : !checkoutService.breakdownServiceId || checkoutService.breakdownServiceId === requestedServiceId;
+  const priceId = !useCustomInitial && !isLaundryRescue
+    ? (savedPriceMatchesResolvedService ? savedStripePriceId : "") || getStripePriceId(serviceId, "standard")
+    : "";
 
   if (useCustomInitial && customAmountCents <= 0) {
     throw new Error("This checkout amount is missing. Please ask NestHelper to resend the checkout link.");
@@ -449,6 +517,9 @@ async function createFreshCheckoutSession({
       requestId,
       serviceId,
       serviceTitle,
+      requestedServiceId,
+      requestedServiceTitle,
+      serviceOverrideApplied: checkoutService.serviceOverrideApplied ? "true" : "false",
       paymentMode: useCustomInitial ? "custom" : "standard",
       paymentType: isLaundryRescue ? "laundry_deposit" : "service_payment",
       customInitialPayment: useCustomInitial ? "true" : "false",
@@ -493,7 +564,8 @@ async function createFreshCheckoutSession({
     };
   }
 
-  return stripe.checkout.sessions.create(checkoutParams as any);
+  const session = await stripe.checkout.sessions.create(checkoutParams as any);
+  return { session, priceId, useCustomInitial };
 }
 
 export async function GET(_request: Request, context: RouteContext) {
@@ -535,6 +607,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const requestId = requestDoc.id;
     const requestRef = requestDoc.ref;
     const data = requestDoc.data() || {};
+    let refreshData: Record<string, unknown> = data;
 
     if (isRequestAlreadyPaid(data)) {
       return htmlPage({
@@ -557,6 +630,17 @@ export async function GET(_request: Request, context: RouteContext) {
     if (existingSessionId) {
       try {
         const existingSession = await stripe.checkout.sessions.retrieve(existingSessionId);
+        const sessionServiceId = getString(existingSession.metadata?.serviceId);
+        const sessionServiceTitle = getString(existingSession.metadata?.serviceTitle);
+        if (sessionServiceId) {
+          refreshData = {
+            ...data,
+            checkoutServiceId: sessionServiceId,
+            checkoutServiceTitle: sessionServiceTitle || data.checkoutServiceTitle,
+          };
+        }
+        const existingSnapshot = getCheckoutSnapshotFields(existingSession, refreshData);
+
         if (isStripeSessionPaid(existingSession)) {
           const paidUpdate: Record<string, unknown> = {
             status: getPaidStatusForRequest(data),
@@ -566,6 +650,7 @@ export async function GET(_request: Request, context: RouteContext) {
             paidSessionId: existingSession.id,
             paymentIntentId: typeof existingSession.payment_intent === "string" ? existingSession.payment_intent : "",
             smartCheckoutLastUsedAt: FieldValue.serverTimestamp(),
+            ...existingSnapshot,
             updatedAt: FieldValue.serverTimestamp(),
           };
 
@@ -587,6 +672,11 @@ export async function GET(_request: Request, context: RouteContext) {
         }
 
         if (isStripeSessionUsable(existingSession) && existingSession.url) {
+          await requestRef.update({
+            ...existingSnapshot,
+            smartCheckoutLastUsedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
           return NextResponse.redirect(existingSession.url, { status: 303 });
         }
       } catch {
@@ -594,18 +684,22 @@ export async function GET(_request: Request, context: RouteContext) {
       }
     }
 
-    const freshSession = await createFreshCheckoutSession({ requestId, data, token });
+    const freshCheckout = await createFreshCheckoutSession({ requestId, data: refreshData, token });
+    const freshSession = freshCheckout.session;
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
     const smartCheckoutUrl = `${siteUrl}/pay/${token}`;
+    const freshSnapshot = getCheckoutSnapshotFields(freshSession, refreshData);
 
     await requestRef.update({
       checkoutUrl: smartCheckoutUrl,
       smartCheckoutUrl,
       stripeCheckoutUrl: freshSession.url || "",
       checkoutSessionId: freshSession.id,
+      stripePriceId: freshCheckout.useCustomInitial ? null : freshCheckout.priceId || null,
       checkoutRefreshedAt: FieldValue.serverTimestamp(),
       checkoutRefreshCount: FieldValue.increment(1),
       checkoutLinkType: "smart_checkout",
+      ...freshSnapshot,
       updatedAt: FieldValue.serverTimestamp(),
       smartCheckoutLastUsedAt: FieldValue.serverTimestamp(),
     });
