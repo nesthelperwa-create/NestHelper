@@ -1,112 +1,10 @@
-# NestHelper Admin Dashboard + Email Notification Setup
+# NestHelper Admin Dashboard Operations
 
-This update adds a private admin dashboard and email notifications for:
+The Admin dashboard is already installed and active. This document replaces the old installation/update-package instructions.
 
-- Customer service requests
-- Helper applications
-- Independent contractor / partner applications
-- Contact messages
+## Main Admin areas
 
-## 1. Copy files into your website
-
-Unzip this update package and copy the folders into the root of your existing Next.js project:
-
-```powershell
-Copy-Item -Recurse -Force .\app .\your-nesthelper-site\
-Copy-Item -Recurse -Force .\components .\your-nesthelper-site\
-Copy-Item -Recurse -Force .\lib .\your-nesthelper-site\
-Copy-Item -Recurse -Force .\firebase .\your-nesthelper-site\
-```
-
-Or drag and drop the folders into the same location as your existing `app`, `components`, `lib`, and `firebase` folders.
-
-## 2. Install required packages
-
-From your project root:
-
-```powershell
-npm install firebase firebase-admin resend
-```
-
-## 3. Enable Firebase Authentication
-
-In Firebase Console:
-
-1. Go to Authentication
-2. Click Get Started
-3. Enable Email/Password provider
-4. Add your admin user manually, such as `hello@nesthelperwa.com`
-
-Do not add public sign-up links. This is admin-only.
-
-## 4. Add environment variables
-
-Copy values from `.env.admin.example` into your existing `.env.local`.
-
-You need:
-
-- Firebase web app config
-- Firebase Admin SDK service account values
-- Resend API key
-- Admin emails
-- Admin notification email
-
-For `FIREBASE_PRIVATE_KEY`, keep the quotes and `\n` line breaks.
-
-## 5. Update Firestore rules
-
-Open `firebase/firestore.rules` and replace:
-
-```text
-REPLACE_WITH_YOUR_ADMIN_EMAIL@gmail.com
-```
-
-with your actual admin email.
-
-Then deploy rules:
-
-```powershell
-firebase deploy --only firestore:rules
-```
-
-## 6. Connect public forms to the API routes
-
-Your public forms should submit JSON to these endpoints:
-
-```text
-/api/submit-request
-/api/submit-helper-application
-/api/submit-partner-application
-/api/submit-contact
-```
-
-Example:
-
-```ts
-await fetch('/api/submit-request', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(formData),
-});
-```
-
-## 7. Test locally
-
-```powershell
-npm run dev
-```
-
-Open:
-
-```text
-http://localhost:3000/admin
-```
-
-You should see a login page. Sign in with the Firebase admin user you created.
-
-## 8. Dashboard URLs
-
-These are private and should not be linked from the public header/footer:
+Examples include:
 
 ```text
 /admin
@@ -114,32 +12,56 @@ These are private and should not be linked from the public header/footer:
 /admin/helpers
 /admin/partners
 /admin/contact
+/admin/rewards
+/admin/smart-labels
+/admin/smart-label-packs
+/admin/helper-ops
+/admin/marketing
 ```
 
-## 9. Security notes
+These pages are private and should not be linked as public customer navigation.
 
-- Public visitors cannot read the dashboard.
-- Dashboard requires Firebase Auth.
-- Firestore read/update access is limited to the admin emails in your Firestore rules.
-- Public form submissions go through Next.js API routes using Firebase Admin SDK.
-- Do not collect SSNs, ID photos, or sensitive background-check documents on the website.
+## Authentication and authorization
 
-## 10. Recommended statuses
+- Firebase Authentication is required.
+- Server routes also validate the signed-in user against the Admin authorization configuration.
+- Firestore rules restrict direct database access.
+- Do not add public Admin signup.
 
-Service requests:
+## Local testing
 
-```text
-New → Reviewed → Approved → Checkout Sent → Paid → Scheduled → Completed
+```powershell
+npm ci
+npm run dev
 ```
 
-Helper applications:
+Then open the Admin URL locally and sign in with an authorized Admin account.
 
-```text
-New → Reviewing → Interview → Background Check Needed → Approved
+## Production updates
+
+Do not copy entire `app`, `components`, `lib`, or `firebase` folders over the production project using an old update script.
+
+Use targeted replacement files only, then verify:
+
+```powershell
+npm run verify
+git status --short
 ```
 
-Partner applications:
+Stage only the intended files, inspect the staged diff, commit, and push `main`.
 
-```text
-New → Reviewing → Need Documents → Approved Partner
+## Firestore rules
+
+Only when the rules file changed:
+
+```powershell
+firebase deploy --only firestore:rules --project nest-helper-reset-nc888n
 ```
+
+## Request terminology
+
+- **Repeat**: another one-time service request copied from a prior completed request.
+- **Recurring**: an ongoing weekly/biweekly/monthly service arrangement.
+- **Follow-up**: reserve for a true continuation/problem-resolution context rather than a normal repeat booking.
+
+The original customer-requested service should remain preserved for history. When Admin approves a different service for checkout, the approved service should drive current payment/admin display without erasing the original request.

@@ -1,33 +1,42 @@
-# Firebase / Firestore Setup
+# Firebase / Firestore Operations
 
-## Collections used
+NestHelper already has Firebase/Firestore integrated. This document is for maintaining the existing production setup, not creating a new Firebase project.
 
-- `serviceRequests`
-- `helperApplications`
-- `partnerApplications`
-- `contactMessages`
+## Production project
 
-## Steps
+```text
+nest-helper-reset-nc888n
+```
 
-1. Create a Firebase project.
-2. Create a Firestore database.
-3. Add a Web App in Firebase settings.
-4. Copy Firebase config into `.env.local`.
-5. Install Firebase CLI:
+## Authentication
+
+The Admin uses Firebase Authentication and additional server/rules-side admin authorization. Keep Admin signup private; do not expose a public Admin-registration flow.
+
+## Firestore rules
+
+The source-of-truth rules file is:
+
+```text
+firebase/firestore.rules
+```
+
+Only deploy rules when that file intentionally changed.
+
+From the project root:
 
 ```powershell
-npm install -g firebase-tools
 firebase login
-firebase init firestore
+firebase deploy --only firestore:rules --project nest-helper-reset-nc888n
 ```
 
-6. Replace generated rules/indexes with the included files under `/firebase`.
-7. Deploy rules:
+The explicit `--project` is required in the operational workflow so an older Firebase project is not selected accidentally.
 
-```powershell
-firebase deploy --only firestore:rules,firestore:indexes
-```
+Do not deploy rules after ordinary UI, email, Stripe, checkout, documentation, or Admin-display changes when the rules file did not change.
 
-## Security note
+## Collections
 
-The public website forms intentionally do not collect SSNs, ID photos, bank info, or sensitive onboarding documents. Handle background checks, identity documents, and payroll onboarding through secure providers.
+The application now uses more Firestore collections than the original launch version. Treat `firebase/firestore.rules` and the current server code as the authoritative list rather than maintaining a partial collection list in this document.
+
+## Secrets
+
+Firebase web configuration and Firebase Admin credentials belong in secure environment configuration. Do not place private keys in documentation, Git, or patch ZIPs.

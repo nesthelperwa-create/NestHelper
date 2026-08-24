@@ -1,30 +1,32 @@
-# Form Endpoint Field Suggestions
+# Form Endpoint Field Examples
+
+These examples are illustrative only. The current form components/server routes are the source of truth for accepted fields and validation.
 
 ## Customer service request → `/api/submit-request`
 
-Suggested JSON fields:
+Example:
 
 ```json
 {
   "name": "Sarah M.",
   "phone": "425-555-1234",
   "email": "sarah@example.com",
-  "service": "2-Hour Parent Reset",
+  "service": "Parent Reset Plan",
   "address": "Woodinville, WA",
   "city": "Woodinville",
   "zip": "98072",
   "preferredDate": "Friday morning",
-  "promoCode": "FOUNDINGFAMILY",
   "pets": "One friendly dog, will be secured",
   "accessNotes": "Park in driveway",
-  "laundryPreferences": "Fragrance-free detergent",
-  "message": "Kitchen and living room reset if possible"
+  "message": "Kitchen, playroom, and living area reset if possible"
 }
 ```
 
+Do not reintroduce legacy 2-Hour Parent Reset or 4-Hour Helper Block into the current public form just because old records remain supported internally.
+
 ## Helper application → `/api/submit-helper-application`
 
-Suggested JSON fields:
+Example:
 
 ```json
 {
@@ -40,9 +42,9 @@ Suggested JSON fields:
 }
 ```
 
-## Partner / contractor application → `/api/submit-partner-application`
+## Partner application → `/api/submit-partner-application`
 
-Suggested JSON fields:
+Example:
 
 ```json
 {
@@ -50,17 +52,16 @@ Suggested JSON fields:
   "contactName": "Owner Name",
   "phone": "425-555-1234",
   "email": "owner@example.com",
-  "servicesOffered": "Cleaning, laundry pickup, errands",
+  "servicesOffered": "Cleaning and home-support services",
   "serviceArea": "Woodinville, Bothell, Kirkland",
   "insured": "Yes",
-  "businessLicense": "Yes",
-  "notes": "Available for overflow beta jobs"
+  "businessLicense": "Yes"
 }
 ```
 
 ## Contact message → `/api/submit-contact`
 
-Suggested JSON fields:
+Example:
 
 ```json
 {

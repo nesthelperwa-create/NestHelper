@@ -1,42 +1,57 @@
-# NestHelper Launch Checklist
+# NestHelper Production Readiness Checklist
 
 ## Business readiness
 
-- LLC formed and active
-- Registered agent active
-- EIN received
-- WA business license / UBI active
+- LLC/business registrations kept current
 - Business bank account active
-- Insurance active before sending helpers into homes
-- Sales tax workflow confirmed: Stripe automatic tax stays off; manual sales tax is added only by admin when needed
-- Business email and phone active
+- Required insurance active before in-home helper work
+- Business email/phone active
+- Tax treatment reviewed for each payment type
 
 ## Website readiness
 
-- Domain connected
-- Logo and badge displaying correctly
-- Contact info updated
-- Service area updated
-- Request form tested
-- Helper application tested
-- Partner application tested
-- Policy pages reviewed
-- Mobile header/menu tested
-- Footer links tested
-- Stripe test payments tested
-- Firestore submissions tested
+- Domain and Vercel production deployment healthy
+- Request/contact/helper forms tested
+- Mobile navigation tested
+- Admin login tested
+- Stripe test/live payment path verified after material payment changes
+- Stripe webhook healthy
+- Firestore submissions/admin reads healthy
+- Policy pages reviewed when service terms change
+- Sentry/error monitoring checked after significant releases
 
-## Operations
+## Payment/tax distinction
 
-- Internal request review checklist
-- Customer approval message template
-- Checkout/payment message template
-- Laundry final dry weight checklist
-- Completion/follow-up message template
-- Damage/incident reporting process
-- Helper onboarding flow
-- Partner vetting flow
+- Family-service Checkout/Invoice flows: Stripe automatic tax disabled; manual tax applied deliberately in Admin when required
+- Laundry service flow: uses the service manual-tax controls
+- Direct retail Smart Label checkout: Stripe automatic tax enabled for the physical product flow
 
-## Public claims
+## Deployment checklist
 
-Publish “NestHelper LLC” and “insured” language only when those are actually active.
+```powershell
+npm ci
+npm run verify
+git status --short
+```
+
+Then stage only intended files, inspect the staged diff, commit, and push `main`.
+
+Deploy Firestore rules only if `firebase/firestore.rules` changed:
+
+```powershell
+firebase deploy --only firestore:rules --project nest-helper-reset-nc888n
+```
+
+## Backup hygiene
+
+Before sharing a full project ZIP, exclude:
+
+- `.env.local`
+- `.env.sentry-build-plugin`
+- `.git`
+- `.next`
+- `node_modules`
+
+## Historical docs
+
+`docs/patch-history/` is archival. Do not use old prices, commands, or package names there as current instructions.

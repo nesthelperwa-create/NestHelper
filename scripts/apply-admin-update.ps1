@@ -1,20 +1,7 @@
-param(
-  [string]$TargetPath = "."
-)
+$ErrorActionPreference = "Stop"
 
-Write-Host "Applying NestHelper admin update to: $TargetPath" -ForegroundColor Cyan
+Write-Host "This legacy bulk-copy helper is intentionally disabled." -ForegroundColor Yellow
+Write-Host "Current NestHelper updates use targeted replacement files so unrelated app/admin code is not overwritten." -ForegroundColor Cyan
+Write-Host "Apply only the files included in the reviewed patch, then run npm run verify and inspect git status before staging." -ForegroundColor Cyan
 
-$folders = @("app", "components", "lib", "firebase", "docs")
-foreach ($folder in $folders) {
-  if (Test-Path $folder) {
-    Copy-Item -Path $folder -Destination $TargetPath -Recurse -Force
-    Write-Host "Copied $folder" -ForegroundColor Green
-  }
-}
-
-if (Test-Path ".env.admin.example") {
-  Copy-Item ".env.admin.example" -Destination (Join-Path $TargetPath ".env.admin.example") -Force
-  Write-Host "Copied .env.admin.example" -ForegroundColor Green
-}
-
-Write-Host "Done. Next run: npm install firebase firebase-admin resend" -ForegroundColor Yellow
+throw "No files were changed. Use the current targeted patch workflow instead of this legacy bulk-copy script."
