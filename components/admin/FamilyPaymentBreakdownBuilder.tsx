@@ -192,11 +192,11 @@ const FAMILY_PRESETS = [
   },
   {
     id: "move-prep-smart-labels",
-    label: "QR Smart Label setup — $99 up to 20 labels",
-    description: "QR Smart Label setup for boxes, bins, shelves, closets, or storage areas. Includes setup for up to 20 labels.",
+    label: "Smart Label setup — $79 up to 20 labels",
+    description: "Standard Smart Label Setup for boxes, bins, shelves, closets, or storage areas. Includes setup for up to 20 labels; larger or detailed inventories are quoted after review.",
     unit: "flat",
-    rate: "99",
-    amount: "99",
+    rate: "79",
+    amount: "79",
   },
   {
     id: "move-prep-basic-supply-kit",

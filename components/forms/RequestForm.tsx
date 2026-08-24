@@ -462,7 +462,7 @@ const movePrepBeforeMoveOptions = [
 const movePrepPricedAddOnOptions = [
   "After-move unpacking / home reset — from $299",
   "After-move kitchen setup / kitchen reset — from $349",
-  "QR smart label setup — $99 up to 20 labels",
+  "Smart Label setup — $79 up to 20 labels",
   "Basic packing supply kit — from $59",
   "Larger packing supply kit — reviewed before checkout",
 ];
@@ -479,7 +479,7 @@ const movePrepOptionDescriptions: Record<string, string> = {
   "Donation sorting": "Group donation items so the family can decide what leaves the home.",
   "After-move unpacking / home reset — from $299": "Add this if you want help after movers deliver: light unpacking, key-area setup, and getting the home usable faster. Starts around 3 helper-hours.",
   "After-move kitchen setup / kitchen reset — from $349": "After the move, we help set up kitchen essentials, pantry/fridge basics, cabinet zones, and everyday-item flow. Starts around 3.5 helper-hours.",
-  "QR smart label setup — $99 up to 20 labels": "Add this for boxes, bins, shelves, or storage areas. Larger label setups are quoted before checkout.",
+  "Smart Label setup — $79 up to 20 labels": "Use the same Standard Smart Label Setup offered with other resets for boxes, bins, shelves, or storage areas. Larger or detailed moving inventories are quoted before checkout.",
   "Basic packing supply kit — from $59": "Starter supplies for open-first boxes or one small area: a small set of boxes or bags, packing tape, marker, and simple labels. Final contents confirmed before checkout.",
   "Larger packing supply kit — reviewed before checkout": "For multiple rooms or bigger prep: more boxes, tape, packing paper or protection, labels, and marker. Quoted after review so you only pay for what is needed.",
     "Move-out cleaning quote — quoted separately": "Ask us to review a separate move-out cleaning quote after the home is empty.",
@@ -1755,7 +1755,7 @@ export function RequestForm() {
           </div>
 
           <div className="rounded-3xl border border-nest-gold/16 bg-white p-5 text-sm font-semibold leading-6 text-nest-ink/72 shadow-sm">
-            <p><strong className="text-nest-teal">Pricing guide:</strong> Move prep starts at $199. Focused room or area prep is $249. After-move unpacking/home reset starts at $299. After-move kitchen setup/reset starts at $349. QR smart labels are $99 up to 20 labels. Basic packing supply kits start at $59 and are charged separately.</p>
+            <p><strong className="text-nest-teal">Pricing guide:</strong> Move prep starts at $199. Focused room or area prep is $249. After-move unpacking/home reset starts at $299. After-move kitchen setup/reset starts at $349. Smart Label Setup is $79 up to 20 labels. Larger or detailed moving inventories are reviewed before checkout. Basic packing supply kits start at $59 and are charged separately.</p>
             <p className="mt-2">Additional approved helper time is $65 per helper-hour with a 1-hour minimum. Larger supply kits, move-out cleaning, garage/storage areas, sheds, heavy clutter, and larger QR label setups are reviewed before checkout.</p>
           </div>
 
