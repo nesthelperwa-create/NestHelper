@@ -500,10 +500,13 @@ function getAdminQueueKey(item: AdminDoc | null | undefined) {
   const paymentText = getAdminPaymentText(item);
   if (status === "completed") return "completed";
   if (["canceled", "cancelled", "declined", "not eligible", "archived"].includes(status) || status.startsWith("closed") || status.includes("no response")) return "closed";
-  // Scheduled repeat/recurring records belong with scheduled work, including legacy "Follow-up Scheduled" records.
-  if (recordLooksPaid(item) || status.includes("scheduled") || status.includes("assigned")) return "paid-scheduled";
-  if (!status || ["new", "needs info", "follow-up needed", "pending review", "reviewing", "requested"].includes(status) || status.includes("review") || status.includes("follow")) return "needs-review";
+  // Only records with real payment evidence belong in Paid / scheduled.
+  if (recordLooksPaid(item)) return "paid-scheduled";
+  // If a checkout or invoice has been sent, keep the record in the waiting-for-payment queue.
   if (isPaymentRequestSentAdminStatus(status) || isPaymentRequestSentText(paymentText)) return "payment";
+  // Scheduled/assigned work that is still unpaid is ready for its payment step, not paid yet.
+  if (status.includes("scheduled") || status.includes("assigned")) return "needs-payment";
+  if (!status || ["new", "needs info", "follow-up needed", "pending review", "reviewing", "requested"].includes(status) || status.includes("review") || status.includes("follow")) return "needs-review";
   if (isQuoteSentAdminStatus(status)) return "quote-sent";
   if (status.includes("approved") || status === "final invoice created") return "needs-payment";
   if (isQuoteDraftAdminStatus(status)) return "needs-review";
@@ -519,7 +522,7 @@ const ADMIN_QUEUE_OPTIONS = [
   { key: "active", label: "Active queue", helper: "Open work", accent: "bg-white text-[#075c58] border-[#eadfc8]" },
   { key: "needs-review", label: "Needs review", helper: "New/follow-up", accent: "bg-amber-100 text-amber-900 border-amber-300" },
   { key: "quote-sent", label: "Quote sent", helper: "Waiting approval", accent: "bg-indigo-100 text-indigo-900 border-indigo-300" },
-  { key: "needs-payment", label: "Ready to invoice", helper: "Approved quote", accent: "bg-blue-100 text-blue-900 border-blue-300" },
+  { key: "needs-payment", label: "Ready to invoice", helper: "Approved / scheduled unpaid", accent: "bg-blue-100 text-blue-900 border-blue-300" },
   { key: "payment", label: "Invoice / checkout sent", helper: "Waiting payment", accent: "bg-violet-100 text-violet-900 border-violet-300" },
   { key: "paid-scheduled", label: "Paid / scheduled", helper: "Ready to serve", accent: "bg-emerald-100 text-emerald-900 border-emerald-300" },
   { key: "completed", label: "Completed", helper: "Done", accent: "bg-slate-100 text-slate-800 border-slate-300" },
