@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     default: "NestHelper | Household Help in Bothell, Eastside & Snohomish County WA",
     template: "%s | NestHelper",
   },
-  description: "NestHelper helps busy Bothell, Eastside, and select Snohomish County families with home resets, laundry help, errands, and household support.",
+  description: "NestHelper helps busy families in Bothell, Sammamish, the Eastside, and select Snohomish County communities with home resets, laundry help, errands, and household support.",
   keywords: [
     "household help Bothell",
     "household help Woodinville",
@@ -41,13 +41,16 @@ export const metadata: Metadata = {
     "Bothell household help",
     "Kirkland household help",
     "Redmond household help",
+    "Sammamish household help",
+    "Sammamish home organizing",
+    "Sammamish laundry pickup",
     "Lynnwood laundry help",
     "Mill Creek home cleaning",
     "Snohomish County home help",
   ],
   openGraph: {
     title: "NestHelper | Household Help in Bothell, Eastside & Snohomish County WA",
-    description: "NestHelper helps busy Bothell, Eastside, and select Snohomish County families with home resets, laundry help, errands, and household support.",
+    description: "NestHelper helps busy families in Bothell, Sammamish, the Eastside, and select Snohomish County communities with home resets, laundry help, errands, and household support.",
     url: siteUrl,
     siteName: siteConfig.name,
     images: [
@@ -64,7 +67,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "NestHelper | Household Help in Bothell, Eastside & Snohomish County WA",
-    description: "NestHelper helps busy Bothell, Eastside, and select Snohomish County families with home resets, laundry help, errands, and household support.",
+    description: "NestHelper helps busy families in Bothell, Sammamish, the Eastside, and select Snohomish County communities with home resets, laundry help, errands, and household support.",
     images: [siteConfig.assets.og],
   },
   icons: {
@@ -107,12 +110,13 @@ const organizationJsonLd = {
   telephone: siteConfig.phone,
   email: siteConfig.emails.support,
   description:
-    "NestHelper provides managed household support, home reset help, laundry catch-up, errands, organizing, simple in-home meal prep support, and move-related reset help for busy families in Bothell, Eastside, Northshore, and select Snohomish County communities. NestHelper does not provide childcare.",
+    "NestHelper provides managed household support, home reset help, laundry catch-up, errands, organizing, simple in-home meal prep support, and move-related reset help for busy families in Bothell, Sammamish, Eastside, Northshore, and select Snohomish County communities. NestHelper does not provide childcare.",
   areaServed: [
     "Bothell, WA",
     "Woodinville, WA",
     "Kirkland, WA",
     "Redmond, WA",
+    "Sammamish, WA",
     "Kenmore, WA",
     "Mill Creek, WA",
     "Lynnwood, WA",

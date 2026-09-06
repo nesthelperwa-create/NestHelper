@@ -181,7 +181,7 @@ export const services: Service[] = [
     travelInfo: "Up to 15 driving miles included",
     image: "/assets/services/service-errand-helper.svg",
     stripeStandardEnv: "STRIPE_PRICE_ERRAND_STANDARD",
-    note: "Best for nearby errands in and around Bothell, Woodinville, Kirkland, Redmond, Mill Creek, Lynnwood, Edmonds, and nearby Eastside/Northshore/Snohomish County communities. Longer routes can be reviewed before checkout."
+    note: "Best for nearby errands in and around Bothell, Woodinville, Kirkland, Redmond, Sammamish, Mill Creek, Lynnwood, Edmonds, and nearby Eastside/Northshore/Snohomish County communities. Longer routes can be reviewed before checkout."
   },
   {
     id: "laundry-rescue",

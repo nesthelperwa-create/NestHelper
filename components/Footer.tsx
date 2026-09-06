@@ -71,7 +71,8 @@ export function Footer() {
             { href: "/giving-back", label: "Giving Back" },
             { href: "/referrals", label: "Family Referrals" },
             { href: "/rewards/rules", label: "Launch Rewards Rules" },
-            { href: "/service-area/snohomish-county", label: "Service Area" },
+            { href: "/service-area/sammamish", label: "Sammamish Service Area" },
+            { href: "/service-area/snohomish-county", label: "Snohomish County Service Area" },
           ]}
         />
 

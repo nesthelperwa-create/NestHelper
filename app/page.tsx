@@ -25,14 +25,14 @@ import { siteConfig } from "@/lib/siteConfig";
 export const metadata: Metadata = {
   title: { absolute: "NestHelper | Bothell, Eastside & Snohomish County Help" },
   description:
-    "NestHelper helps Bothell, Eastside, and select Snohomish County families with home resets, laundry help, move-out cleaning, errands, and support.",
+    "NestHelper helps Bothell, Sammamish, the Eastside, and select Snohomish County families with home resets, laundry help, move-out cleaning, errands, and support.",
   alternates: {
     canonical: siteConfig.url,
   },
   openGraph: {
     title: "NestHelper | Bothell, Eastside & Snohomish County Help",
     description:
-      "NestHelper helps Bothell, Eastside, and select Snohomish County families with home resets, laundry help, move-out cleaning, errands, and support.",
+      "NestHelper helps Bothell, Sammamish, the Eastside, and select Snohomish County families with home resets, laundry help, move-out cleaning, errands, and support.",
     url: siteConfig.url,
     images: [siteConfig.assets.og],
   },
@@ -78,10 +78,10 @@ export default function HomePage() {
                   <span>Serving Bothell, Eastside & select Snohomish County areas</span>
                 </div>
                 <p className="mt-2 text-xs font-semibold leading-5 text-nest-ink/64">
-                  Bothell, Woodinville, Kenmore, Kirkland, Redmond, Mill Creek, Lynnwood, Edmonds, Mountlake Terrace, Snohomish, and Mukilteo. Other nearby Eastside, Northshore, and South Snohomish County areas may be reviewed by request. Send your address and we will confirm availability before payment.
+                  Bothell, Woodinville, Kenmore, Kirkland, Redmond, Sammamish, Mill Creek, Lynnwood, Edmonds, Mountlake Terrace, Snohomish, and Mukilteo. Other nearby Eastside, Northshore, and South Snohomish County areas may be reviewed by request. Send your address and we will confirm availability before payment.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {["Bothell", "Woodinville", "Kenmore", "Kirkland", "Redmond", "Mill Creek", "Lynnwood", "Edmonds", "Mountlake Terrace", "Snohomish", "Mukilteo"].map((area) => (
+                  {["Bothell", "Woodinville", "Kenmore", "Kirkland", "Redmond", "Sammamish", "Mill Creek", "Lynnwood", "Edmonds", "Mountlake Terrace", "Snohomish", "Mukilteo"].map((area) => (
                     <span key={area} className="rounded-full border border-nest-gold/16 bg-nest-cream px-3 py-1 text-[0.72rem] font-black text-nest-teal">
                       {area}
                     </span>

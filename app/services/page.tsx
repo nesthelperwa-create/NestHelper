@@ -11,14 +11,14 @@ import { siteConfig } from "@/lib/siteConfig";
 export const metadata: Metadata = {
   title: "NestHelper Services | Home Help, Cleaning & Laundry",
   description:
-    "NestHelper offers home resets, cleaning, laundry help, errands, and move support for Bothell, Eastside, and select Snohomish County families.",
+    "NestHelper offers home resets, cleaning, laundry help, errands, and move support for Bothell, Sammamish, the Eastside, and select Snohomish County families.",
   alternates: {
     canonical: `${siteConfig.url}/services`,
   },
   openGraph: {
     title: "NestHelper Services",
     description:
-      "Home resets, cleaning, laundry help, errands, and move support for Bothell, Eastside, and select Snohomish County families.",
+      "Home resets, cleaning, laundry help, errands, and move support for Bothell, Sammamish, the Eastside, and select Snohomish County families.",
     url: `${siteConfig.url}/services`,
     images: [siteConfig.assets.og],
   },
