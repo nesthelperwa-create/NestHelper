@@ -8,6 +8,8 @@ import {
   ExternalLink,
   FlaskConical,
   Gift,
+  Eye,
+  EyeOff,
   LoaderCircle,
   RotateCcw,
   ShieldAlert,
@@ -81,6 +83,10 @@ export default function AdminRewardsPage() {
   const [selectedTestPrizeId, setSelectedTestPrizeId] = useState<LaunchRewardPrizeId>(launchRewardPrizes[0].id);
   const [selectedTestType, setSelectedTestType] = useState<TestModeType>("quick");
   const [testBusy, setTestBusy] = useState(false);
+  const [homepageTickerEnabled, setHomepageTickerEnabled] = useState(false);
+  const [homepageTickerLoading, setHomepageTickerLoading] = useState(true);
+  const [homepageTickerBusy, setHomepageTickerBusy] = useState(false);
+  const [homepageTickerMessage, setHomepageTickerMessage] = useState("");
 
   useEffect(() => {
     const rewardsQuery = query(collection(firestoreDb, "launchRewards"), orderBy("createdAt", "desc"), limit(100));
@@ -97,6 +103,22 @@ export default function AdminRewardsPage() {
       setGrandMonths(snapshot.docs.map((document) => ({ id: document.id, ...(document.data() as Omit<GrandMonthRecord, "id">) })));
     });
     return () => { unsubRewards(); unsubMonths(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/homepage-launch-rewards", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (active) setHomepageTickerEnabled(result?.enabled === true);
+      })
+      .catch((error) => {
+        console.error("Unable to load homepage Launch Rewards visibility", error);
+      })
+      .finally(() => {
+        if (active) setHomepageTickerLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -177,6 +199,30 @@ export default function AdminRewardsPage() {
     }
   }
 
+  async function updateHomepageTicker(enabled: boolean) {
+    setHomepageTickerBusy(true);
+    setHomepageTickerMessage("");
+    try {
+      const token = await firebaseAuth.currentUser?.getIdToken(true);
+      if (!token) throw new Error("Sign in to Admin again.");
+      const response = await fetch("/api/homepage-launch-rewards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ enabled }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) throw new Error(result?.error || "Unable to update homepage visibility.");
+      setHomepageTickerEnabled(result.enabled === true);
+      setHomepageTickerMessage(result.enabled === true
+        ? "Launch Rewards is now featured on the homepage."
+        : "Launch Rewards is no longer featured on the homepage. The rewards page remains available.");
+    } catch (error) {
+      setHomepageTickerMessage(error instanceof Error ? error.message : "Unable to update homepage visibility.");
+    } finally {
+      setHomepageTickerBusy(false);
+    }
+  }
+
   async function updateReward(reward: RewardRecord, action: "approve" | "redeem" | "void" | "release") {
     const reason = ["void", "release"].includes(action)
       ? window.prompt(action === "void" ? "Why is this reward being voided?" : "Why is this reservation being released?")?.trim() || ""
@@ -212,6 +258,35 @@ export default function AdminRewardsPage() {
             {[["Total", stats.total], ["Available", stats.issued], ["Pending", stats.pending], ["Redeemed", stats.redeemed]].map(([label, value]) => <div key={String(label)} className="rounded-2xl bg-[#f6f1e7] p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-[#075c58]">{value}</p></div>)}
           </div>
           {message && <div className="mt-5 rounded-2xl bg-[#e9f4f1] p-4 font-semibold text-[#075c58]">{message}</div>}
+        </section>
+
+        <section className="rounded-[2rem] border border-[#eadfc8] bg-white p-5 shadow-sm sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              {homepageTickerEnabled ? <Eye className="mt-1 shrink-0 text-[#b98a2f]" /> : <EyeOff className="mt-1 shrink-0 text-slate-400" />}
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b98a2f]">Homepage visibility</p>
+                <h3 className="mt-1 text-2xl font-bold text-[#075c58]">Feature Launch Rewards on the homepage</h3>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Turn the animated rewards banner on only when you want to actively promote it. Turning this off does not disable the rewards page, existing rewards, spins, or redemptions.</p>
+              </div>
+            </div>
+            <div className="shrink-0">
+              <button
+                type="button"
+                disabled={homepageTickerLoading || homepageTickerBusy}
+                onClick={() => updateHomepageTicker(!homepageTickerEnabled)}
+                aria-pressed={homepageTickerEnabled}
+                className={`inline-flex min-w-36 items-center justify-center rounded-full px-5 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${homepageTickerEnabled ? "bg-[#075c58] text-white hover:bg-[#064c49]" : "border border-[#075c58]/25 bg-white text-[#075c58] hover:bg-[#eef7f5]"}`}
+              >
+                {homepageTickerLoading ? "Loading…" : homepageTickerBusy ? "Saving…" : homepageTickerEnabled ? "Shown on homepage" : "Show on homepage"}
+              </button>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className={`rounded-full px-3 py-1.5 ${homepageTickerEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>Homepage banner: {homepageTickerEnabled ? "On" : "Off"}</span>
+            <Link href="/rewards" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#f6f1e7] px-3 py-1.5 text-[#075c58] hover:bg-[#efe6d5]"><ExternalLink size={13} /> Open rewards page</Link>
+          </div>
+          {homepageTickerMessage && <div className="mt-4 rounded-2xl bg-[#e9f4f1] p-4 text-sm font-semibold text-[#075c58]">{homepageTickerMessage}</div>}
         </section>
 
         <section className="rounded-[2rem] border border-amber-300 bg-amber-50 p-5 shadow-sm sm:p-7">

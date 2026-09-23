@@ -6,7 +6,21 @@ import { Gift, Sparkles, Star } from "lucide-react";
 import { formatLaunchDate, getLaunchRewardsPhase } from "@/lib/launchRewards";
 
 export function LaunchRewardsTicker() {
+  const [enabled, setEnabled] = useState(false);
   const [phase, setPhase] = useState<"prelaunch" | "live" | "ended">(() => getLaunchRewardsPhase());
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/homepage-launch-rewards", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (active) setEnabled(result?.enabled === true);
+      })
+      .catch(() => {
+        if (active) setEnabled(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const update = () => setPhase(getLaunchRewardsPhase());
@@ -47,6 +61,8 @@ export function LaunchRewardsTicker() {
     : displayPhase === "ended"
       ? "Open NestHelper saved Launch Rewards."
       : `NestHelper Launch Rewards go live ${formatLaunchDate()}. View the countdown and promotion details.`;
+
+  if (!enabled) return null;
 
   return (
     <Link
