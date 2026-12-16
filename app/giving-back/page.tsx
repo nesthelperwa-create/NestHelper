@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Building2, CheckCircle2, Gift, Heart, Home, MessageCircle, ShieldCheck } from "lucide-react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHero } from "@/components/PageHero";
@@ -7,14 +8,14 @@ import { siteConfig } from "@/lib/siteConfig";
 export const metadata: Metadata = {
   title: "Giving Back | NestHelper",
   description:
-    "Learn how NestHelper plans to support churches, nonprofits, schools, and local families through responsible community giving.",
+    "See how NestHelper supports local families and community organizations, including a December 2026 donation delivery to Care Net of Puget Sound in Bothell.",
   alternates: {
     canonical: `${siteConfig.url}/giving-back`,
   },
   openGraph: {
     title: "Giving Back | NestHelper",
     description:
-      "NestHelper is building a community giving lane for churches, nonprofits, schools, local organizations, and useful family-item support.",
+      "See how NestHelper gives back locally, including a December 2026 donation delivery to Care Net of Puget Sound in Bothell.",
     url: `${siteConfig.url}/giving-back`,
     images: [siteConfig.assets.og],
   },
@@ -24,7 +25,7 @@ const givingWays = [
   {
     icon: <Building2 size={22} />,
     title: "Support churches and local organizations",
-    text: "As the business grows, our goal is to support trusted churches, nonprofits, schools, and community groups already serving families nearby.",
+    text: "We look for responsible ways to support trusted churches, nonprofits, schools, and community groups already serving families nearby.",
   },
   {
     icon: <Gift size={22} />,
@@ -51,7 +52,7 @@ export default function GivingBackPage() {
       <PageHero
         eyebrow="Giving Back"
         title="Helping families beyond the booking."
-        text="NestHelper is a local household-support business with a heart for families, churches, schools, nonprofits, and community organizations. This giving-back lane is still growing, but the goal is simple: serve families well and help useful support reach the people who need it."
+        text="NestHelper is a local household-support business with a heart for families, churches, schools, nonprofits, and community organizations. Giving back has been part of our family vision from the beginning, and we are grateful to see that mission becoming part of the business too."
         ctaHref="/contact?topic=giving-back#contact-form"
         ctaLabel="Be part of giving back"
       />
@@ -81,6 +82,47 @@ export default function GivingBackPage() {
       </section>
 
       <section className="soft-section px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid overflow-hidden rounded-[2.5rem] border border-nest-gold/14 bg-white/90 shadow-soft lg:grid-cols-[0.92fr_1.08fr] lg:items-stretch">
+            <div className="relative min-h-[24rem] overflow-hidden bg-nest-cream sm:min-h-[32rem] lg:min-h-[38rem]">
+              <Image
+                src="/assets/community/carenet-bothell-donation-dec-2026.webp"
+                alt="Leo, Gen, and Noah delivering donated family items to Care Net of Puget Sound in Bothell"
+                fill
+                sizes="(max-width: 1024px) 100vw, 46vw"
+                className="object-cover object-center"
+              />
+              <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/35 bg-nest-teal/88 px-4 py-3 text-sm font-black text-white shadow-soft backdrop-blur sm:inset-x-5 sm:bottom-5">
+                December 2026 · Care Net of Puget Sound · Bothell
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+              <p className="pill-label w-fit"><Heart size={15} /> Community in action</p>
+              <h2 className="mt-4 text-balance text-3xl font-black leading-tight text-nest-teal sm:text-5xl">
+                A full-circle family moment.
+              </h2>
+              <p className="mt-5 text-base font-medium leading-7 text-nest-ink/72 sm:text-lg sm:leading-8">
+                When we started NestHelper, one of our goals was to keep giving back as part of our family story. Growing up, serving the community was something our family did together, and we wanted Noah to grow up seeing that same tradition.
+              </p>
+              <p className="mt-4 text-base font-medium leading-7 text-nest-ink/72 sm:text-lg sm:leading-8">
+                Thanks to the generosity of our clients, we were able to gather donated family items, add some items of our own, and deliver them to Care Net of Puget Sound in Bothell during the 2026 holiday season.
+              </p>
+              <div className="mt-6 rounded-[1.7rem] border border-nest-gold/14 bg-nest-mint/22 p-5">
+                <p className="text-sm font-black uppercase tracking-[0.12em] text-nest-gold">Thank you</p>
+                <p className="mt-2 text-sm font-semibold leading-6 text-nest-ink/72 sm:text-base sm:leading-7">
+                  To every client and local family who trusted us with items to pass along: thank you for partnering with us. We hope these donations are a blessing to other families, and we look forward to finding more responsible ways to serve as NestHelper grows.
+                </p>
+              </div>
+              <div className="mt-7">
+                <ButtonLink href="/contact?topic=giving-back#contact-form">Offer items or connect with us</ButtonLink>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
           <div className="rounded-[2.5rem] border border-nest-gold/14 bg-white/88 p-6 shadow-soft sm:p-8">
             <p className="pill-label w-fit"><MessageCircle size={15} /> How to help</p>

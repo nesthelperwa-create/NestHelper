@@ -298,7 +298,7 @@ export default function HomePage() {
             A local business with a community heart.
           </h2>
           <p className="mx-auto mt-3 max-w-3xl text-sm font-semibold leading-6 text-nest-ink/70 sm:text-base sm:leading-7">
-            As NestHelper grows, our goal is to support the families around us by giving to local churches, nonprofits, schools, and community organizations, and by helping useful family items like toys reach families going through a hard season when we can responsibly coordinate it.
+            Giving back has been part of NestHelper from the beginning. In December 2026, our clients helped us gather donated family items that we delivered, along with items from our own family, to Care Net of Puget Sound in Bothell.
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -308,7 +308,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-sm font-black text-nest-teal">Support local organizations</h3>
               <p className="mt-2 text-xs font-semibold leading-5 text-nest-ink/68">
-                We plan to give back through churches, nonprofits, schools, and community groups as the business grows.
+                We look for responsible ways to support churches, nonprofits, schools, and community groups serving local families.
               </p>
             </div>
             <div className="rounded-2xl border border-nest-gold/12 bg-white/76 p-4 text-left shadow-sm">
@@ -332,12 +332,12 @@ export default function HomePage() {
           </div>
 
           <div className="mx-auto mt-6 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-            <ButtonLink href="/giving-back">Read more about giving back</ButtonLink>
+            <ButtonLink href="/giving-back">See our community story</ButtonLink>
             <ButtonLink href="/contact?topic=giving-back#contact-form" variant="secondary">Offer items or connect with us</ButtonLink>
           </div>
 
           <p className="mx-auto mt-4 max-w-2xl text-xs font-semibold leading-5 text-nest-ink/58">
-            This part of NestHelper is still growing, but the mission is simple: serve families well and help the community feel supported. Please contact us before dropping off or sending any items.
+            This part of NestHelper is still growing, but the mission is simple: serve families well and help the community feel supported. Please contact us before dropping off or sending items so we can make sure we have a responsible next step.
           </p>
         </div>
       </AnimatedSection>
