@@ -103,7 +103,7 @@ export default function GivingBackPage() {
                 A full-circle family moment.
               </h2>
               <p className="mt-5 text-base font-medium leading-7 text-nest-ink/72 sm:text-lg sm:leading-8">
-                When we started NestHelper, one of our goals was to keep giving back as part of our family story. Growing up, serving the community was something our family did together, and we wanted Noah to grow up seeing that same tradition.
+                When we started NestHelper, one of our goals was to make giving back part of our family story. Giving back was something Gen grew up doing with her family, and it was important to us to carry that tradition forward with our own family so Noah could grow up seeing it too.
               </p>
               <p className="mt-4 text-base font-medium leading-7 text-nest-ink/72 sm:text-lg sm:leading-8">
                 Thanks to the generosity of our clients, we were able to gather donated family items, add some items of our own, and deliver them to Care Net of Puget Sound in Bothell during the 2026 holiday season.
