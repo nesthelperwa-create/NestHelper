@@ -10,7 +10,7 @@ import { siteConfig } from "@/lib/siteConfig";
 const nav = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
-  { href: "/rewards", label: "Rewards ✨" },
+  { href: "/giving-back", label: "Giving Back" },
   { href: "/commercial-reset", label: "Commercial" },
   { href: "/trust", label: "Trust" },
   { href: "/helpers", label: "Helpers" },

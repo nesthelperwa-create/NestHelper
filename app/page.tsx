@@ -292,53 +292,45 @@ export default function HomePage() {
       </AnimatedSection>
 
       <AnimatedSection className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div id="giving-back" className="scroll-mt-24 rounded-[2rem] border border-nest-gold/14 bg-nest-mint/18 p-5 text-center shadow-sm sm:p-6 lg:p-7">
-          <p className="pill-label mx-auto w-fit"><Heart size={15} /> Giving Back</p>
-          <h2 className="mt-3 text-2xl font-black leading-tight text-nest-teal sm:text-3xl">
-            A local business with a community heart.
-          </h2>
-          <p className="mx-auto mt-3 max-w-3xl text-sm font-semibold leading-6 text-nest-ink/70 sm:text-base sm:leading-7">
-            Giving back has been part of NestHelper from the beginning. In December 2026, our clients helped us gather donated family items that we delivered, along with items from our own family, to Care Net of Puget Sound in Bothell.
-          </p>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-nest-gold/12 bg-white/76 p-4 text-left shadow-sm">
-              <div className="mb-3 inline-flex rounded-xl bg-nest-mint/35 p-2 text-nest-teal">
-                <Heart size={18} />
-              </div>
-              <h3 className="text-sm font-black text-nest-teal">Support local organizations</h3>
-              <p className="mt-2 text-xs font-semibold leading-5 text-nest-ink/68">
-                We look for responsible ways to support churches, nonprofits, schools, and community groups serving local families.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-nest-gold/12 bg-white/76 p-4 text-left shadow-sm">
-              <div className="mb-3 inline-flex rounded-xl bg-nest-mint/35 p-2 text-nest-teal">
-                <Home size={18} />
-              </div>
-              <h3 className="text-sm font-black text-nest-teal">Share useful family items</h3>
-              <p className="mt-2 text-xs font-semibold leading-5 text-nest-ink/68">
-                When appropriate, we may accept gently used toys and family items to pass along to families who need them.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-nest-gold/12 bg-white/76 p-4 text-left shadow-sm">
-              <div className="mb-3 inline-flex rounded-xl bg-nest-mint/35 p-2 text-nest-teal">
-                <Sparkles size={18} />
-              </div>
-              <h3 className="text-sm font-black text-nest-teal">Help families through hard seasons</h3>
-              <p className="mt-2 text-xs font-semibold leading-5 text-nest-ink/68">
-                The goal is to turn completed bookings into practical relief for local families and neighbors.
-              </p>
+        <div
+          id="giving-back"
+          className="scroll-mt-24 grid overflow-hidden rounded-[2rem] border border-nest-gold/14 bg-white shadow-soft lg:grid-cols-[0.9fr_1.1fr]"
+        >
+          <div className="relative min-h-[18rem] overflow-hidden bg-nest-cream sm:min-h-[24rem] lg:min-h-full">
+            <Image
+              src="/assets/community/carenet-bothell-donation-dec-2026.webp"
+              alt="Leo, Gen, and Noah delivering donated family items to Care Net of Puget Sound in Bothell"
+              fill
+              sizes="(max-width: 1024px) 100vw, 44vw"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/30 bg-nest-teal/88 px-4 py-3 text-xs font-black uppercase tracking-[0.12em] text-white shadow-soft backdrop-blur sm:inset-x-5 sm:bottom-5">
+              December 2026 · Care Net of Puget Sound · Bothell
             </div>
           </div>
 
-          <div className="mx-auto mt-6 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-            <ButtonLink href="/giving-back">See our community story</ButtonLink>
-            <ButtonLink href="/contact?topic=giving-back#contact-form" variant="secondary">Offer items or connect with us</ButtonLink>
-          </div>
+          <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+            <p className="pill-label w-fit"><Heart size={15} /> Community Impact</p>
+            <h2 className="mt-4 text-balance text-3xl font-black leading-tight text-nest-teal sm:text-4xl">
+              Giving back, together with our clients.
+            </h2>
+            <p className="mt-4 max-w-2xl text-base font-semibold leading-7 text-nest-ink/70 sm:text-lg sm:leading-8">
+              This holiday season, NestHelper clients donated family items that we delivered, along with items from our own family, to Care Net of Puget Sound in Bothell. We are grateful to serve a community that cares for others.
+            </p>
+            <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-nest-ink/58">
+              Giving back has been part of our family vision from the beginning, and we look forward to continuing that tradition as NestHelper grows.
+            </p>
 
-          <p className="mx-auto mt-4 max-w-2xl text-xs font-semibold leading-5 text-nest-ink/58">
-            This part of NestHelper is still growing, but the mission is simple: serve families well and help the community feel supported. Please contact us before dropping off or sending items so we can make sure we have a responsible next step.
-          </p>
+            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+              <ButtonLink href="/giving-back">Our Giving Back Story</ButtonLink>
+              <a
+                href="/contact?topic=giving-back#contact-form"
+                className="focus-ring rounded-full px-3 py-2 text-sm font-black text-nest-teal underline decoration-nest-gold/55 decoration-2 underline-offset-4 transition hover:text-nest-teal2"
+              >
+                Offer items or connect with us →
+              </a>
+            </div>
+          </div>
         </div>
       </AnimatedSection>
     </>
